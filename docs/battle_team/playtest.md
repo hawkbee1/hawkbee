@@ -23,9 +23,9 @@ Then launch **battle_team (playtest)** (root `.vscode/launch.json`). With `env/d
 The host is a process in `factory1`, not a service: it stops when the session that started it ends, and the app then shows "Host lost, coming back…". Start it again with the same command in the background, output to a log file (`nohup … > host.log 2>&1 &`). It recovers the battle from its last snapshot and uploads, and the app reconnects by itself within half a minute. Check `curl http://localhost:8091` answers before blaming the app.
 
 ### With the Docker host `host-saint-lo-1`
-The compose host (`packages/battle_host/docker/compose.yaml`, container `battle_host-host-saint-lo-1`, port 8081) serves `saint_lo` and `saint_lo_1km`, so it can run the playtest battle and survives the end of a session. It needs an image that holds the 1 km map. On the laptop, from `packages/battle_host`:
+The compose host (`packages/battle_host/docker/compose.yaml`, container `battle_host-host-saint-lo-1`, port 8081) serves `saint_lo` and `saint_lo_1km`, so it can run the playtest battle and survives the end of a session. It needs an image that holds the 1 km map; the same image runs `host-3x2`, so stage every map of the compose file. On the laptop, from `packages/battle_host`:
 ```sh
-docker/prepare.sh saint_lo saint_lo_1km
+docker/prepare.sh saint_lo saint_lo_1km arlay charezier la_trinite vescles vieux
 docker build -f docker/Dockerfile -t battle_host build/docker
 # The address clients reach it at must work for the setup tool in factory1 and
 # for the app on the laptop or phone: the laptop's LAN address, not localhost.
