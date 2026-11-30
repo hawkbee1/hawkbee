@@ -10,8 +10,10 @@ part 'wire_messages.dart';
 
 // The fields of every message, in order, written and read once for both
 // encodings. The order of the fields and of the tags below is version 1 of
-// the format: a new order or event is added at the end of its tags; any
-// other change breaks the committed samples and needs a new version.
+// the format: a new order or event is added at the end of its tags. A new
+// field of a host message's value is added after the others, and its
+// committed samples are written again: the host and its clients deploy
+// together. Any other change needs a new version.
 
 /// The `type` of an order: its index is its binary tag, its snake-case
 /// name its JSON type.
@@ -101,6 +103,7 @@ enum _EventTag {
   objectDestroyed,
   craterDug,
   sectionJoined,
+  battleStartTime,
 }
 
 /// Writes a log entry.
@@ -731,6 +734,10 @@ void writeEvent(FieldWriter w, BattleEvent event) {
         ..text('account', accountId)
         ..text('team', team)
         ..items('units', units, _writeJoinedUnit);
+    case BattleStartTime(:final startedAt):
+      w
+        ..choice('type', _EventTag.battleStartTime)
+        ..integer('started_at_us', startedAt.toUtc().microsecondsSinceEpoch);
   }
 }
 
@@ -948,6 +955,12 @@ BattleEvent readEvent(FieldReader r) {
       accountId: r.text('account'),
       team: r.text('team'),
       units: r.items('units', _readJoinedUnit),
+    ),
+    _EventTag.battleStartTime => BattleStartTime(
+      startedAt: DateTime.fromMicrosecondsSinceEpoch(
+        r.integer('started_at_us'),
+        isUtc: true,
+      ),
     ),
   };
 }
