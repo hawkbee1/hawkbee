@@ -6,14 +6,9 @@ What the Claude sessions of Sunday 2026-11-29 and Monday 2026-11-30 opened: `haw
 
 | Decision | Recorded in | Gates |
 |---|---|---|
-| Units of the first test release, and what unlocks the others | `Q-UNIT-27` | 3 |
-| Scout on a motorbike | `Q-UNIT-28` | 3 |
-| Artillery as a bazooka | `Q-UNIT-29` | 3 |
-| Teams inspired by an animal | `Q-SOC-20` | 3 |
-| Pounding a place: one shot per order, or a standing order | `Q-CBT-40` | 1, 4 |
+| The scout's and the mortar's stats (movement class, armour, speed, weight, weapon range) | `Q-UNIT-28`, `Q-UNIT-29` | 3 |
 | The interface principle "the unit, then the action, then the place" | [proposal](https://claude.ai/artifact/ADhjtx4vfue9X8CE9edYc3), section 4 | 1, 2 |
 | Free CC0 models for the test release, or our own animal models first | the same page, sections 2 and 3 | 3 |
-| `vescles`: keep it as a forest map | `packages/battle_map/maps/README.md` | 5 |
 
 The `Q-` questions are in `apps/battle_team/plan/specs/95-open-questions.md`.
 
@@ -27,14 +22,24 @@ The `Q-` questions are in `apps/battle_team/plan/specs/95-open-questions.md`.
 
 The designer, on 2026-11-29: the game starts to look good, but its panels and buttons don't make anyone want to play. Today a tap on the ground previews a move at once (`_tap` in `lib/battle/view/battle_view.dart`). Firing at a position is a switch, and one panel mixes the unit's state, its weapon, the planned move and seven text buttons.
 
-- **Mockups first.** The battle screen's are on [a canvas](https://claude.ai/artifact/UmfpJu5Yp8P2Yrb1B2A3df) for the designer's review; once reviewed, turn them into M7 issues.
-- **Choosing a unit** shows a short card (HP, AP, weapon) and a bar with only the unit's own actions (`actions` in `data/units.yaml`, plus move, fire, pound, unit view and store).
-- **Choosing an action** puts the map in an aiming mode. It shows the range, the valid targets and the AP cost under the pointer, then a preview to confirm, or Escape to cancel.
+- **Mockups.** The designer approved [the canvas](https://claude.ai/artifact/UmfpJu5Yp8P2Yrb1B2A3df#artboard-15dd8cd198dd) on 2026-11-30; turn it into M7 issues.
+- **Actions are icons, not text** (designer, 2026-11-30): the action bar, the place menu and the confirm buttons show an icon for each action, with its name as a tooltip and as the accessibility label.
+- **Choosing a unit** shows a short card (HP, AP, weapon) and a bar with only the unit's own actions (`actions` in `data/units.yaml`, plus move, fire, pound, unit view and store). An action the unit's AP can't pay for is shown unavailable (decision 245).
+- **Choosing an action** puts the map in an aiming mode. It shows the range, the valid targets, how far the unit's AP take it and the AP cost under the pointer, then a preview to confirm, or Escape to cancel.
 - **Right-click (web, desktop) or long-press (phone)** on the map opens the actions possible at that place for the chosen unit. A plain tap on the ground no longer gives an order.
-- **Pound** is an action of its own for the artillery (`Q-CBT-40`).
+- **Pound** is an action of its own for the mortar: one shot per order (decision 244).
 - **Show what a player can't see today,** and the AI trials (item 4) can't either:
-  - the order a unit has queued, and until when it waits for AP;
+  - the order a unit has queued, and until when it waits for its weapon;
   - how full a relic's capture is.
+
+### 1b. A unit spends only the AP it has
+
+Decision 245 (designer, 2026-11-30): an order that costs more AP than the unit has is refused, moves included. Today such an order waits for AP, and a move goes on at the recovery rate (`planAt` and `payWhenReady` in `battle_host` and `battle_rules`). What waits for the weapon only is assumed in `Q-CBT-41`.
+
+- **Rules and host:** refuse instead of waiting: shots, role actions, capture and push contributions, pick-ups, deploys, moves and the HQ's moves. Drop the crawl at the recovery rate from the movement cost.
+- **Protocol:** `UnitPrivate.waiting` keeps only the orders that wait for their weapon.
+- **`ModelAgent`:** its prompt in `model_view.dart` says a longer move goes on and an order waits for AP; tell the models a move or an order beyond the unit's AP is refused.
+- **Server-managed units** (decision 228): their fire order is refused without the AP.
 - **Then every screen:** choosing a battle, account, battle (map, unit card, toolbar), units, storage and shop, settings, credits. Start with screenshots of each as it is.
 
 ### 2. A battle log for players
@@ -48,14 +53,14 @@ Players read a log after a battle with the columns datetime / section / unit / a
 
 ### 3. Units of the first test release
 
-This depends on `Q-UNIT-27` to `Q-UNIT-29` and `Q-SOC-20`.
+Decisions 242 and 243: the artillery type's first unit is the mortar, on foot and not tracked, with no `anti_tank`; the scout is a soldier on a motorbike. The other units' availability is decided for another release.
 
-- **Data:** `data/units.yaml` follows the decisions (the scout's movement class, the artillery's weapon) and the unlocking.
+- **Data:** `data/units.yaml` follows the decisions: the scout's movement class and the mortar, once their stats (`Q-UNIT-28`, `Q-UNIT-29`) are given.
 - **Free CC0 models** (gtd#536, and the proposal page, section 2):
   - **Toon Shooter Game Kit** (Quaternius, glTF): 3 animated characters, a rocket launcher and a tank.
   - **Car Kit** (Kenney): a 4×4 for the jeep and trucks for the radio. Its formats aren't checked; export it to glTF with Blender if needed.
-  - **What's missing:** no motorbike in the packs read. The two styles may clash.
-- **Our own animal models:** prototype one unit (a slug commander) in the game before making seven. Paid skins are cosmetics (SOC-27).
+  - **What's missing:** no motorbike in the packs read, and the scout is a soldier on one. The two styles may clash.
+- **Animal teams** (`Q-SOC-20`) are an idea for later, which needs more thinking and 3D units drawn first.
 
 ### 4. AI players driven by a model
 
@@ -75,11 +80,7 @@ These items come from the night trials of 2026-11-29 to 30. The report is in sou
 - **Testing battles for AI runs** keep `capture.duration_s` at 300. The rules' 30-minute capture never ends in a 20-minute run.
 - **A nightly runner that doesn't depend on a Claude session.** Tonight it ran as a background task of soul's session, because auto mode refused to detach a process holding the Appwrite tooling key. It needs its own key, limited to the AI accounts and testing battles, so that it can run alone.
 
-### 5. Maps
-
-- **Re-centre `vescles`** if the designer gives a new centre: import it again, place its points again (`battle_map:place_starts`), and copy it again into the app and the host.
-
-### 6. After the right-handed migration (flutter_scene 0.25)
+### 5. After the right-handed migration (flutter_scene 0.25)
 
 - **In the running app,** check that soldiers face where they walk and that the HQ faces the right way. The infantry's `frontYaw` went from π to 0 through the importer change, not from a render.
 - **Regenerate `apps/dart_code_3d/visual_baselines/`** on a device. They are stale since the migration.
