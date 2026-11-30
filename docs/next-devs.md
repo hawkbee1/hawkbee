@@ -107,7 +107,7 @@ The `/build` of 2026-11-30 covers item 4 and the battle-screen mockups of item 1
 
 ### Phase 3: AI-tuning log
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** the agent writes one row per order: datetime, section, unit, action, result, model, time spent and order, with the host's ids, and the outcome of a waiting shot once it runs.
 - **Files touched:** `packages/battle_client/lib/src/agent/`, its tests
 - **Acceptance criteria:** a waiting shot's row gets its hit or miss.
