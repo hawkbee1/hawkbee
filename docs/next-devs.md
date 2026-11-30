@@ -83,7 +83,6 @@ These items come from the night trials of 2026-11-29 to 30. The report is in sou
 
 - **In the running app,** check that soldiers face where they walk and that the HQ faces the right way. The infantry's `frontYaw` went from π to 0 through the importer change, not from a render.
 - **Regenerate `apps/dart_code_3d/visual_baselines/`** on a device. They are stale since the migration.
-- **`apps/battle_team/macos/Flutter/GeneratedPluginRegistrant.swift`** has plugin lines reordered by `pub get`. Commit it or restore it.
 
 ## Implementation Phases
 
@@ -100,8 +99,8 @@ The `/build` of 2026-11-30 covers item 4 and the battle-screen mockups of item 1
 ### Phase 2: ModelAgent
 
 - **Status:** Done
-- **Scope:** `ModelAgent` in `battle_client`, ported from soul's `bin/trial.dart`: the third text view (queued orders, capture pot), JSON orders, short unit ids, a `ModelPort` with an Ollama adapter, and rounds that alternate which side decides first.
-- **Files touched:** `packages/battle_client/lib/src/agent/`, `packages/battle_client/lib/src/adapters/`, `packages/battle_client/bin/`, their tests
+- **Scope:** `ModelAgent` in `battle_client`, ported from soul's `bin/trial.dart`: the third text view (queued orders, capture pot), JSON orders, short unit ids, the `OrderModel` port with an Ollama adapter, and rounds that alternate which side decides first.
+- **Files touched:** `packages/battle_client/lib/src/agent/`, `packages/battle_client/lib/src/adapters/`, `packages/battle_client/lib/src/ports/`, their tests
 - **Acceptance criteria:** tests drive two agents through rounds with a fake model and a fake host.
 - **Validation:** analyze and 100 % coverage of battle_client
 
