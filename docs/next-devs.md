@@ -99,7 +99,7 @@ The `/build` of 2026-11-30 covers item 4 and the battle-screen mockups of item 1
 
 ### Phase 2: ModelAgent
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** `ModelAgent` in `battle_client`, ported from soul's `bin/trial.dart`: the third text view (queued orders, capture pot), JSON orders, short unit ids, a `ModelPort` with an Ollama adapter, and rounds that alternate which side decides first.
 - **Files touched:** `packages/battle_client/lib/src/agent/`, `packages/battle_client/lib/src/adapters/`, `packages/battle_client/bin/`, their tests
 - **Acceptance criteria:** tests drive two agents through rounds with a fake model and a fake host.
