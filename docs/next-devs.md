@@ -27,7 +27,7 @@ The `Q-` questions are in `apps/battle_team/plan/specs/95-open-questions.md`.
 
 The designer, on 2026-11-29: the game starts to look good, but its panels and buttons don't make anyone want to play. Today a tap on the ground previews a move at once (`_tap` in `lib/battle/view/battle_view.dart`). Firing at a position is a switch, and one panel mixes the unit's state, its weapon, the planned move and seven text buttons.
 
-- **Mockups first.** Start with the battle screen, for the designer's review, then turn it into M7 issues.
+- **Mockups first.** The battle screen's are on [a canvas](https://claude.ai/artifact/UmfpJu5Yp8P2Yrb1B2A3df) for the designer's review; once reviewed, turn them into M7 issues.
 - **Choosing a unit** shows a short card (HP, AP, weapon) and a bar with only the unit's own actions (`actions` in `data/units.yaml`, plus move, fire, pound, unit view and store).
 - **Choosing an action** puts the map in an aiming mode. It shows the range, the valid targets and the AP cost under the pointer, then a preview to confirm, or Escape to cancel.
 - **Right-click (web, desktop) or long-press (phone)** on the map opens the actions possible at that place for the chosen unit. A plain tap on the ground no longer gives an order.
@@ -115,7 +115,7 @@ The `/build` of 2026-11-30 covers item 4 and the battle-screen mockups of item 1
 
 ### Phase 4: Battle-screen mockups
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** mockups of the battle screen with "the unit, then the action, then the place", for the designer's review, published as an artifact.
 - **Files touched:** none in the repositories
 - **Acceptance criteria:** the page shows choosing a unit, aiming an action, the place menu, a queued order and a capture under way.
