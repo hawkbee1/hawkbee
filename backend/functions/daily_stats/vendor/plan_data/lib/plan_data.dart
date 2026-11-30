@@ -92,7 +92,7 @@ const combatYaml = r'''
 # damage = weapon.base_damage * multipliers[weapon_type][target.armor_type]
 #          * weapon.airborne_factor   (only when the target is flying)
 # Unit `attack` and `defense` do NOT change damage: they change the chance to hit (see hit_chance).
-version: 14
+version: 15
 
 armor_types: [infantry, light_vehicle, heavy_vehicle, structure, hq, relic]
 # Every unit declares one armor_type (data/units.yaml).
@@ -113,7 +113,7 @@ armor_types: [infantry, light_vehicle, heavy_vehicle, structure, hq, relic]
 #                      false: the weapon must be unloaded before the unit moves
 #   airborne_factor    damage multiplier against a flying target (0 = cannot hit it)
 #   projectile_speed_mps  speed of a first-person shot (decision 183). Not set for indirect fire
-#                      (artillery) or a weapon that never misses (explosive charge).
+#                      (mortar) or a weapon that never misses (explosive charge).
 #   base_accuracy      starting hit chance under orders/AI, before factors (decision 65);
 #                      a weapon with never_misses has none (decision 152)
 #   indirect_fire      true: may target a ground position its section sees or a radio relays (decision 62)
@@ -125,7 +125,7 @@ weapon_types:
   rifle:       { base_damage: 12, range_m: 400,  ap_per_shot: 2,  base_accuracy: 0.70, rate_of_fire_rpm: 40,  magazine_capacity: 10,  reload_time_s: 3,  unload_time_s: 2,  move_while_loaded: true,  projectile_speed_mps: 900, airborne_factor: 0.2 }
   machine_gun: { base_damage: 8,  range_m: 300,  ap_per_shot: 1,  base_accuracy: 0.50, rate_of_fire_rpm: 500, magazine_capacity: 100, reload_time_s: 8,  unload_time_s: 4,  move_while_loaded: true,  projectile_speed_mps: 850, airborne_factor: 0.4 }
   anti_tank:   { base_damage: 60, range_m: 250,  ap_per_shot: 10, base_accuracy: 0.60, rate_of_fire_rpm: 6,   magazine_capacity: 1,   reload_time_s: 6,  unload_time_s: 3,  move_while_loaded: true,  projectile_speed_mps: 300, airborne_factor: 0.1 }
-  artillery:   { base_damage: 40, range_m: 1200, ap_per_shot: 15, base_accuracy: 0.40, rate_of_fire_rpm: 4,   magazine_capacity: 1,   reload_time_s: 10, unload_time_s: 30, move_while_loaded: false, airborne_factor: 0.0, splash_radius_m: 8, deforms_terrain: true, indirect_fire: true }
+  mortar:      { base_damage: 30, range_m: 800,  ap_per_shot: 10, base_accuracy: 0.40, rate_of_fire_rpm: 6,   magazine_capacity: 1,   reload_time_s: 8,  unload_time_s: 10, move_while_loaded: false, airborne_factor: 0.0, splash_radius_m: 6, deforms_terrain: true, indirect_fire: true }   # placeholder: the artillery unit's weapon (decision 242)
   anti_air:    { base_damage: 30, range_m: 800,  ap_per_shot: 6,  base_accuracy: 0.60, rate_of_fire_rpm: 60,  magazine_capacity: 20,  reload_time_s: 10, unload_time_s: 15, move_while_loaded: false, projectile_speed_mps: 600, airborne_factor: 2.0 }
   explosive:   { base_damage: 80, range_m: 5,    ap_per_shot: 20, rate_of_fire_rpm: 1,   magazine_capacity: 1,   reload_time_s: 10, unload_time_s: 5,  move_while_loaded: true,  airborne_factor: 0.0, splash_radius_m: 4, never_misses: true }   # engineer charge (decision 152)
 # Weapon prices: data/economy.yaml (the default weapon is included in the unit price).
@@ -134,12 +134,12 @@ multipliers:
   rifle:       { infantry: 1.0, light_vehicle: 0.3, heavy_vehicle: 0.05, structure: 0.1, hq: 0.05, relic: 0 }
   machine_gun: { infantry: 1.2, light_vehicle: 0.4, heavy_vehicle: 0.05, structure: 0.1, hq: 0.05, relic: 0 }
   anti_tank:   { infantry: 0.5, light_vehicle: 1.5, heavy_vehicle: 1.2,  structure: 0.8, hq: 0.6,  relic: 0 }
-  artillery:   { infantry: 1.0, light_vehicle: 1.0, heavy_vehicle: 0.7,  structure: 1.2, hq: 1.0,  relic: 0 }
+  mortar:      { infantry: 1.0, light_vehicle: 0.8, heavy_vehicle: 0.3,  structure: 1.0, hq: 0.8,  relic: 0 }   # placeholder
   anti_air:    { infantry: 0.3, light_vehicle: 0.3, heavy_vehicle: 0.1,  structure: 0.1, hq: 0.05, relic: 0 }
   explosive:   { infantry: 1.5, light_vehicle: 1.2, heavy_vehicle: 1.0,  structure: 2.0, hq: 1.5,  relic: 0 }
 
 # Splash (decision 136): only bombard attacks have splash: weapons with a splash_radius_m
-# (artillery, explosive charge). Artillery rolls its hit chance; the explosive charge never misses (decision 152).
+# (mortar, explosive charge). A mortar shot rolls its hit chance; the explosive charge never misses (decision 152).
 # Every unit within the weapon's splash_radius_m of the impact point is hit at once, without its
 # own hit roll, friend or foe. Damage falls off linearly with the distance, from 1 at the impact
 # point to damage_factor_at_edge at splash_radius_m.
@@ -148,9 +148,9 @@ splash:
   falloff: linear
   damage_factor_at_edge: 0.0     # placeholder
 
-# Missed artillery shot (decision 154): it lands in a random direction from the aimed point,
-# at miss_importance x max_m. The landing point stays within range_m of the artillery: a point
-# beyond it is moved back toward the artillery to range_m.
+# Missed mortar shot (decision 154): it lands in a random direction from the aimed point,
+# at miss_importance x max_m. The landing point stays within range_m of the mortar: a point
+# beyond it is moved back toward the mortar to range_m.
 # miss_importance = (roll - chance) / (1 - chance): 0 for a near miss, 1 for the worst miss.
 miss_scatter:
   max_m: 100                     # placeholder
@@ -445,7 +445,7 @@ objects:
 /// `units.yaml`.
 const unitsYaml = r'''
 # Draft units table. All numbers are PLACEHOLDERS to be tuned.
-version: 15
+version: 16
 
 # AP max is the same for every unit: data/battle.yaml ap.max (decision 167). AP recovery is one rate for all units, a battle setting (data/battle.yaml, decision 172).
 # ap_per_m: AP per metre on flat ground (decisions 169, 181). Terrain, movement class and slope multiply it
@@ -505,13 +505,13 @@ units:
     weapons: { default: rifle, allowed: [rifle, explosive] }
     actions: [capture, push, build, repair]
     role: { build: [bridge, reinforced_bridge, ladder, wall, road_segment, trap], repair: true }
-  scout:
+  scout:                        # a soldier on a motorbike (decision 243)
     category: scout
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
-    movement_class: foot
-    armor_type: infantry
-    hit_box_m: { width: 0.6, length: 0.6, height: 1.8 }
-    base: { weight: 1, hp: 70, ap_max: 30, ap_per_m: 1.0, attack: 5, defense: 8, move_speed: 7, vision_range: 300 }
+    movement_class: wheeled     # placeholder
+    armor_type: infantry        # the rider is exposed; placeholder
+    hit_box_m: { width: 0.8, length: 2.0, height: 1.6 }   # placeholder
+    base: { weight: 2, hp: 70, ap_max: 30, ap_per_m: 0.2, attack: 5, defense: 8, move_speed: 20, vision_range: 300 }   # weight, ap_per_m, move_speed: placeholder
     weapons: { default: rifle, allowed: [rifle] }
     actions: [capture, push, observe]
     role: { reports_to_radio: true, observe: { vision_bonus_m: 30, duration_s: 1800, ap: 10, can_move: false } }   # decision 119
@@ -525,14 +525,14 @@ units:
     weapons: { default: rifle, allowed: [rifle] }
     actions: [capture, push, heal]
     role: { heal: 20, heal_ap: 10, earns_money_when_healing: true }   # instant heal: 10 AP restores 20 HP (decision 91)
-  artillery:
+  mortar:                       # the first artillery unit (decision 242): on foot, not tracked, no anti_tank
     category: artillery
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
-    movement_class: tracked
-    armor_type: light_vehicle
-    hit_box_m: { width: 3.5, length: 7.0, height: 3.0 }
-    base: { weight: 8, hp: 150, ap_max: 30, ap_per_m: 0.2, attack: 10, defense: 2, move_speed: 12, vision_range: 100 }
-    weapons: { default: artillery, allowed: [artillery] }   # range, splash, deformation: weapon data
+    movement_class: foot
+    armor_type: infantry
+    hit_box_m: { width: 0.8, length: 1.2, height: 1.8 }   # placeholder
+    base: { weight: 2, hp: 90, ap_max: 30, ap_per_m: 1.2, attack: 10, defense: 4, move_speed: 4, vision_range: 120 }   # placeholder
+    weapons: { default: mortar, allowed: [mortar] }   # range, splash, deformation: weapon data
     actions: [capture, push]
   radio:
     category: radio
@@ -624,7 +624,7 @@ units:
     armor_type: infantry
     hit_box_m: { width: 0.6, length: 0.6, height: 1.8 }
     base: { weight: 1, hp: 100, ap_max: 10000, ap_per_m: 1.0, attack: 12, defense: 5, move_speed: 5, vision_range: 300 }
-    weapons: { default: rifle, allowed: [rifle, machine_gun, anti_tank, artillery, anti_air, explosive] }
+    weapons: { default: rifle, allowed: [rifle, machine_gun, anti_tank, mortar, anti_air, explosive] }
     actions: [capture, push, build, repair, heal, observe]
     role:
       build: [bridge, reinforced_bridge, ladder, wall, road_segment, trap]   # the engineer's

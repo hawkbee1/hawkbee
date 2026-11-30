@@ -118,7 +118,7 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.13](sessions/m7-13-rendering-benchmarks.md) | P-05 and P-06, the rendering benchmarks | `battle_team` | M7.9, the owner's devices | todo |
 | [M7.14](sessions/m7-14-golden-tests.md) | Battle Team's first goldens, 2D and 3D | `battle_team` | G1 and G2 of [`docs/goldens/`](../goldens/README.md) | todo |
 | [M7.15](sessions/m7-15-ap-only-what-it-has.md) | A unit spends only the AP it has | `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_backend`, `battle_team` | none | PR open #82 |
-| [M7.16](sessions/m7-16-mortar-and-scout.md) | The mortar and the motorbike scout | `battle_team` (data, app), `battle_rules`, `battle_protocol`, `battle_stats`, `battle_client`, `battle_host` | M7.15 | todo |
+| [M7.16](sessions/m7-16-mortar-and-scout.md) | The mortar and the motorbike scout | `battle_team` (data, app), `battle_rules`, `battle_protocol`, `battle_stats`, `battle_client`, `battle_host` | M7.15 | in progress |
 | [M7.17](sessions/m7-17-unit-action-place.md) | Orders: the unit, then the action, then the place | `battle_team` | M7.15, M7.16 | todo |
 | [M7.18](sessions/m7-18-players-battle-log.md) | The players' battle log | `battle_stats`, `battle_host`, `battle_backend`, `battle_team` | M7.17 | todo |
 
