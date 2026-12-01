@@ -27,7 +27,7 @@
 
 ## Session log
 
-**Built** (2026-12-01; PRs: battle_stats #4, battle_backend #5, battle_host #28, battle_team #53, hawkbee: see the README row).
+**Built** (2026-12-01; PRs: battle_stats #4, battle_backend #5, battle_host #28, battle_team #53, hawkbee #85).
 
 - **What each section learned** (`battle_host`): `UpdateStream.flush` records, for every section of the battle (subscribed or not), what it learned of each entry heard since the last flush. It uses the same `_visibility` as the updates: known = seen at the last flush or now; a shot cut as `_events` cuts it (`_shotLearned`). The record lives in `Battle.learned` (`SectionsLearned` of `battle_stats`) and in the snapshots (optional `learned` key, base64). The journal flushes the stream before each snapshot (`beforeSnapshot`), and the start entry is recorded at position 0. A recovery keeps the record up to the snapshot and records the replayed entries again, each at its time (`replay(onReplayed:)`).
 - **`battle_stats`**: `SectionsLearned` (compact binary form), `BattleLog.section(sectionId, learned)` (own orders kept; another section's order dropped; an unseen shooter's hit becomes an `UnseenHit` with no shooter; a seen shot whose outcome is unseen becomes `Fired` with only the hits seen), `LogLine` (`LogAction`, `LogResult`), the plain form of a row, one JSON object a line.

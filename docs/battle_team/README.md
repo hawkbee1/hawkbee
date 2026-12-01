@@ -120,7 +120,7 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.15](sessions/m7-15-ap-only-what-it-has.md) | A unit spends only the AP it has | `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_backend`, `battle_team` | none | merged |
 | [M7.16](sessions/m7-16-mortar-and-scout.md) | The mortar and the motorbike scout | `battle_team` (data, app), `battle_rules`, `battle_protocol`, `battle_stats`, `battle_client`, `battle_host` | M7.15 | merged |
 | [M7.17](sessions/m7-17-unit-action-place.md) | Orders: the unit, then the action, then the place | `battle_team`, `battle_client` | M7.15, M7.16 | merged |
-| [M7.18](sessions/m7-18-players-battle-log.md) | The players' battle log | `battle_stats`, `battle_host`, `battle_backend`, `battle_team` | M7.17 | PR open |
+| [M7.18](sessions/m7-18-players-battle-log.md) | The players' battle log | `battle_stats`, `battle_host`, `battle_backend`, `battle_team` | M7.17 | PR open #85 |
 
 Parallel once their dependencies are merged: **M7.1 ∥ M7.2** at the start; **M7.6 ∥ M7.8 ∥ M7.10 ∥ M7.11 ∥ M7.12** after M7.1, one at a time in the app to avoid rebases; M7.13 last. M7.14 runs after the two golden packages exist; it and M7.13 both need `linux/` in the app, and the first adds it. M7.15, M7.16, M7.17 run in that order (they share packages), then M7.18. M6.8 stays open beside M7.
 
