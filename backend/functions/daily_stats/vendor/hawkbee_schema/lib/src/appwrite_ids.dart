@@ -17,7 +17,9 @@ abstract final class AppwriteIds {
   /// uploaded log (decision 143).
   static const dailyStatsFunctionId = 'bt_daily_stats';
 
-  /// The batches of the battle logs, uploaded by the simulation host.
+  /// The batches of the battle logs, uploaded by the simulation host, and
+  /// each section's log of an ended battle, which only `bt_battle_log`
+  /// reads for its players.
   static const battleLogsBucketId = 'bt_battle_logs';
 
   /// The snapshots of the running battles, uploaded by the simulation host.
@@ -66,6 +68,9 @@ abstract final class AppwriteIds {
 
   /// Carries the sections of an ended battle over (UNIT-30).
   static const endBattleFunctionId = 'bt_end_battle';
+
+  /// A player's own section's log of an ended battle (M7.18).
+  static const battleLogFunctionId = 'bt_battle_log';
 
   /// Guild requests between battles.
   static const guildRequestsFunctionId = 'bt_guild_requests';

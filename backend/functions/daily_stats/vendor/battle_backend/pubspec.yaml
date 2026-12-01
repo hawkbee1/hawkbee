@@ -11,6 +11,8 @@ dependencies:
     path: ../battle_protocol
   battle_rules:
     path: ../battle_rules
+  battle_stats:
+    path: ../battle_stats
   crypto: ^3.0.7
   dart_appwrite: ^31.1.0
   hawkbee_schema:
