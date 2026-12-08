@@ -1,0 +1,21 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // VS Code's Flutter uses the Mac's adb server (dart.env
+            // ADB_SERVER_SOCKET), so `adb forward` opens the VM service port
+            // on the Mac, not in this container. Phone launches pin that port
+            // to 50505 and this bridges the container's 50505 to the Mac's.
+            "label": "bridge VM service to the Mac",
+            "type": "shell",
+            // When a bridge already listens, this second socat fails to bind
+            // and exits quietly.
+            "command": "setsid -f socat TCP-LISTEN:50505,bind=127.0.0.1,fork,reuseaddr TCP:host.docker.internal:50505 2>/dev/null",
+            "presentation": {
+                "reveal": "silent",
+                "close": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}
