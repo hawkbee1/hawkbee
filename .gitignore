@@ -11,6 +11,7 @@ pubspec_overrides.yaml
 *.iml
 **/.vscode/*
 !/.vscode/launch.json
+!/.vscode/tasks.json
 
 # OS
 .DS_Store
