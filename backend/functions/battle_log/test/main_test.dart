@@ -37,7 +37,7 @@ final class _Admins implements Admins {
   Future<bool> isAdmin(String accountId) async => false;
 }
 
-final class _Files implements SectionLogFiles {
+final class _Files implements BattleLogFiles {
   final files = <String, String>{};
 
   @override
@@ -52,7 +52,7 @@ final class _Names implements PlayerNames {
 
 void main() {
   group('battle_log function', () {
-    test('M7.18 a player reads its section log, named; another section is '
+    test('decision 249 a player reads the whole log, named; a stranger is '
         'refused', () async {
       final wars = Wars(
         rows: MemoryRows(),
@@ -77,7 +77,7 @@ void main() {
         ).toData(),
       );
       final files = _Files()
-        ..files[sectionLogFileId('b-1', red)] = encodeLogLines([
+        ..files[battleLogFileId('b-1')] = encodeLogLines([
           LogLine(
             at: const Duration(seconds: 2),
             sectionId: red,
@@ -100,7 +100,13 @@ void main() {
         },
       ]);
       expect(
-        () => logs.respond(as({'battle': 'b-1', 'section': blue})),
+        () => logs.respond(
+          Execution(
+            caller: 'a-green',
+            body: const {'battle': 'b-1'},
+            client: Client(),
+          ),
+        ),
         throwsA(isA<Refused>()),
       );
     });
@@ -119,7 +125,7 @@ void main() {
     test('runs on the tables, bucket and users of its project', () {
       final logs = function.appwriteBattleLogs(Client());
       expect(logs.wars.rows, isA<AppwriteRows>());
-      expect(logs.files, isA<AppwriteSectionLogFiles>());
+      expect(logs.files, isA<AppwriteBattleLogFiles>());
       expect(logs.names, isA<AppwritePlayerNames>());
     });
   });

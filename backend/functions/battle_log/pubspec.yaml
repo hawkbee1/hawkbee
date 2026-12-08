@@ -1,5 +1,5 @@
 name: battle_log
-description: A player's own section's battle log, after a battle (M7.18, decisions 83, 143).
+description: The whole battle log, for a player of an ended battle (decision 249).
 version: 1.0.0
 publish_to: none
 

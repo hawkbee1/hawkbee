@@ -5,7 +5,7 @@ part of 'wire.dart';
 // tags is version 1: a new message is added at the end of its tags.
 
 /// The `type` of a client message.
-enum _ClientTag { signIn, sendCommand, resyncRequest, heartbeat }
+enum _ClientTag { signIn, sendCommand, resyncRequest, heartbeat, logRequest }
 
 /// The `type` of a host message.
 enum _HostTag {
@@ -19,6 +19,7 @@ enum _HostTag {
   goodbye,
   roster,
   managerNotice,
+  logReply,
 }
 
 /// Writes a client message: its type, then its fields.
@@ -39,6 +40,10 @@ void writeClientMessage(FieldWriter w, ClientMessage message) {
       w.choice('type', _ClientTag.resyncRequest);
     case Heartbeat():
       w.choice('type', _ClientTag.heartbeat);
+    case LogRequest(:final from):
+      w
+        ..choice('type', _ClientTag.logRequest)
+        ..integer('from', from);
   }
 }
 
@@ -56,6 +61,7 @@ ClientMessage readClientMessage(FieldReader r) =>
       ),
       _ClientTag.resyncRequest => const ResyncRequest(),
       _ClientTag.heartbeat => const Heartbeat(),
+      _ClientTag.logRequest => LogRequest(from: r.integer('from')),
     };
 
 /// Writes a host message: its type, then its fields.
@@ -147,6 +153,12 @@ void writeHostMessage(FieldWriter w, HostMessage message) {
       w
         ..choice('type', _HostTag.managerNotice)
         ..maybe('account', accountId, _writeOptionalText);
+    case LogReply(:final from, :final total, :final lines):
+      w
+        ..choice('type', _HostTag.logReply)
+        ..integer('from', from)
+        ..integer('total', total)
+        ..text('lines', lines);
   }
 }
 
@@ -209,6 +221,11 @@ HostMessage readHostMessage(FieldReader r) =>
       _HostTag.managerNotice => ManagerNotice(
         accountId: r.maybe('account', _readOptionalText),
       ),
+      _HostTag.logReply => LogReply(
+        from: r.integer('from'),
+        total: r.integer('total'),
+        lines: r.text('lines'),
+      ),
     };
 
 void _writeRosterUnit(FieldWriter w, RosterUnit unit) => w
@@ -258,7 +275,6 @@ void _writeUnitPrivate(FieldWriter w, UnitPrivate unit) => w
   ..number('xp_earned', unit.xpEarned)
   ..number('xp_unspent', unit.xpUnspent)
   ..maybe('transport', unit.transportId, _writeOptionalText)
-  ..maybe('moving_until_us', unit.movingUntil, _writeTime)
   ..maybe('busy_until_us', unit.busyUntil, _writeTime)
   ..maybe('observing_until_us', unit.observingUntil, _writeTime)
   ..items('waiting', unit.waiting, _writeWaitingOrder);
@@ -288,7 +304,6 @@ UnitPrivate _readUnitPrivate(FieldReader r) => UnitPrivate(
   xpEarned: r.number('xp_earned'),
   xpUnspent: r.number('xp_unspent'),
   transportId: r.maybe('transport', _readOptionalText),
-  movingUntil: r.maybe('moving_until_us', _readTime),
   busyUntil: r.maybe('busy_until_us', _readTime),
   observingUntil: r.maybe('observing_until_us', _readTime),
   waiting: r.items('waiting', _readWaitingOrder),
@@ -302,6 +317,7 @@ void _writeUnitView(FieldWriter w, UnitView unit) => w
   ..number('hp', unit.hp)
   ..number('max_hp', unit.maxHp)
   ..maybe('position', unit.position, (w, k, v) => w.position(k, v))
+  ..maybe('moving_until_us', unit.movingUntil, _writeTime)
   ..flag('flying', value: unit.flying)
   ..maybe('weapon', unit.weapon, _writeOptionalText)
   ..maybe(
@@ -318,6 +334,7 @@ UnitView _readUnitView(FieldReader r) => UnitView(
   hp: r.number('hp'),
   maxHp: r.number('max_hp'),
   position: r.maybe('position', (r, k) => r.position(k)),
+  movingUntil: r.maybe('moving_until_us', _readTime),
   flying: r.flag('flying'),
   weapon: r.maybe('weapon', _readOptionalText),
   private: r.maybe('private', (r, k) => r.item(k, _readUnitPrivate)),
@@ -325,10 +342,14 @@ UnitView _readUnitView(FieldReader r) => UnitView(
 
 void _writeUnitPosition(FieldWriter w, UnitPosition moved) => w
   ..text('unit', moved.unitId)
-  ..position('at', moved.position);
+  ..position('at', moved.position)
+  ..maybe('moving_until_us', moved.movingUntil, _writeTime);
 
-UnitPosition _readUnitPosition(FieldReader r) =>
-    UnitPosition(r.text('unit'), r.position('at'));
+UnitPosition _readUnitPosition(FieldReader r) => UnitPosition(
+  r.text('unit'),
+  r.position('at'),
+  movingUntil: r.maybe('moving_until_us', _readTime),
+);
 
 void _writeBurst(FieldWriter w, Burst burst) => w
   ..text('attacker', burst.attackerId)

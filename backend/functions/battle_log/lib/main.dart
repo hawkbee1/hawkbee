@@ -23,12 +23,13 @@ BattleLogs appwriteBattleLogs(Client client) => BattleLogs(
     admins: AppwriteAdmins(Users(client)),
     data: planData,
   ),
-  files: AppwriteSectionLogFiles(Storage(client)),
+  files: AppwriteBattleLogFiles(Storage(client)),
   names: AppwritePlayerNames(Users(client)),
 );
 
-/// Appwrite Function entry point: the log of the caller's own section of
-/// the ended battle `battle` (M7.18). Players have no access to the bucket.
+/// Appwrite Function entry point: the whole log of the ended battle `battle`,
+/// for a player who had a section in it (decision 249). Players have no
+/// access to the bucket.
 Future<dynamic> main(dynamic context) => serve(
   context,
   Platform.environment,

@@ -96,6 +96,23 @@ final class Heartbeat extends ClientMessage {
   List<Object?> get props => const [];
 }
 
+/// {@template log_request}
+/// The client asks for the lines of its section's battle log so far, from
+/// the line number [from] on (decision 249): the host answers with a
+/// [LogReply], at most a page of lines, and the client asks again from
+/// where it stopped for the rest, or later for the lines since.
+/// {@endtemplate}
+final class LogRequest extends ClientMessage {
+  /// {@macro log_request}
+  const new({this.from = 0});
+
+  /// The number of the first line wanted; 0 for the whole log.
+  final int from;
+
+  @override
+  List<Object?> get props => [from];
+}
+
 /// A message from the host to one client.
 sealed class HostMessage extends Equatable {
   const new();
@@ -481,6 +498,31 @@ final class Goodbye extends HostMessage {
   List<Object?> get props => [reason];
 }
 
+/// {@template log_reply}
+/// The answer to a [LogRequest]: the lines of the section's battle log from
+/// the line number [from] on, [total] being the number of lines the log holds
+/// now (decisions 234, 237, 249). [lines] is their text in the plain form of
+/// `battle_stats`, one JSON object a line, whose players are accounts: the
+/// client asks the backend for their names (UNIT-32). It holds only what the
+/// section learned, never what its units did not see.
+/// {@endtemplate}
+final class LogReply extends HostMessage {
+  /// {@macro log_reply}
+  const new({required this.from, required this.total, required this.lines});
+
+  /// The number of the first line in [lines].
+  final int from;
+
+  /// The number of lines the log holds.
+  final int total;
+
+  /// The lines, as text.
+  final String lines;
+
+  @override
+  List<Object?> get props => [from, total, lines];
+}
+
 // The values of a section's view.
 
 /// Where a unit is (HQ-29, COMBAT-37): only its own section learns it.
@@ -542,7 +584,6 @@ final class UnitPrivate extends Equatable {
     required this.xpEarned,
     required this.xpUnspent,
     this.transportId,
-    this.movingUntil,
     this.busyUntil,
     this.observingUntil,
     this.waiting = const [],
@@ -575,9 +616,6 @@ final class UnitPrivate extends Equatable {
   /// Its transport, while carried.
   final String? transportId;
 
-  /// The battle time its move ends, while it moves.
-  final Duration? movingUntil;
-
   /// The battle time its reload, unload or swap ends, while one goes on.
   final Duration? busyUntil;
 
@@ -599,7 +637,6 @@ final class UnitPrivate extends Equatable {
     xpEarned,
     xpUnspent,
     transportId,
-    movingUntil,
     busyUntil,
     observingUntil,
     waiting,
@@ -643,6 +680,7 @@ final class UnitView extends Equatable {
     required this.hp,
     required this.maxHp,
     this.position,
+    this.movingUntil,
     this.flying = false,
     this.weapon,
     this.private,
@@ -670,6 +708,11 @@ final class UnitView extends Equatable {
   /// Where it stands, on the field.
   final Position? position;
 
+  /// The battle time its move ends, while it moves: it stands at its
+  /// destination from the start of its move, and every section that sees it
+  /// shows it getting there at that time (decision 236).
+  final Duration? movingUntil;
+
   /// Whether it flies.
   final bool flying;
 
@@ -688,6 +731,7 @@ final class UnitView extends Equatable {
     hp,
     maxHp,
     position,
+    movingUntil,
     flying,
     weapon,
     private,
@@ -696,11 +740,12 @@ final class UnitView extends Equatable {
 
 /// {@template unit_position}
 /// Where the unit [unitId] moved to (stack decision 3, decision 236),
-/// quantised to the centimetre as [Position] is.
+/// quantised to the centimetre as [Position] is, and the battle time
+/// [movingUntil] it gets there while it moves.
 /// {@endtemplate}
 final class UnitPosition extends Equatable {
   /// {@macro unit_position}
-  const new(this.unitId, this.position);
+  const new(this.unitId, this.position, {this.movingUntil});
 
   /// The unit.
   final String unitId;
@@ -708,8 +753,11 @@ final class UnitPosition extends Equatable {
   /// Its position.
   final Position position;
 
+  /// The battle time its move ends; null when it is there already.
+  final Duration? movingUntil;
+
   @override
-  List<Object?> get props => [unitId, position];
+  List<Object?> get props => [unitId, position, movingUntil];
 }
 
 /// {@template burst}
