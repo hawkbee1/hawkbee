@@ -35,3 +35,18 @@
 ## Acceptance criteria
 - [ ] The acceptance criteria of the issue (m7-client.md, Issue 22).
 - [ ] The definition of done (`docs/battle_team/agent-workflow.md` §4 and §6).
+
+## Session log (2026-12-12)
+
+**Built.**
+- `battle_rules`: `DeployRefusal.noRoom`; `StorageRules.deploy` takes `hasRoom` and refuses with it unless the unit is the commander, after the commander's absence and before the lock. `SectionLevel.hasRoomOnField` (UNIT-39 alone): a deployment changes no unit owned, so UNIT-40 does not limit it.
+- `battle_host`: `SectionOrders.hasRoomOnField`; `deploy` passes it, or true for a type outside the cap (the guild camp, UNIT-40), and the host answers `no_room`.
+- `battle_client`: `OrderPreCheck.deploy` lets the commander out whatever the count and asks room on the field only.
+- App: the storage panel shows "N / cap on the field" (`storageOnField`, en and fr) from `StorageState.capacity`.
+- `backend/functions/*/vendor/battle_rules` vendored again; no function behaviour changes.
+
+**Deviations.**
+- `battle_client` was touched, though the session did not list it: its pre-check refused the commander when the field was full, and counted UNIT-40 (units owned) for a deployment, as for a purchase. Both would have disagreed with the host.
+- The guild camp's stop-and-ask: UNIT-40 already says the camp does not count toward the cap, so it deploys whatever the count, as `buyUnit` and the pre-check already treat it. No question raised.
+
+**Not done.** No screenshot of the panel at 5 / 5: the widget test `M7.22 the storage panel shows the units on the field against the cap` shows the text; a web capture is left for the owner's check.
