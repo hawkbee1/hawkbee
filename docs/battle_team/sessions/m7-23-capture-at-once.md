@@ -56,3 +56,26 @@
 ## Acceptance criteria
 - [ ] The acceptance criteria of the issue (m7-client.md, Issue 23).
 - [ ] The definition of done (`docs/battle_team/agent-workflow.md` §4 and §6).
+
+## Session log (2026-12-12)
+
+**Built.**
+- Plan: decision 251 recorded; decisions 97, 170 and 173 marked revised by it; RELIC-05, RELIC-08 and RELIC-09 rewritten; `capture.duration_s` out of `data/battle.yaml`; `stack/03-networking.md` names the version 2 samples and their sizes.
+- `battle_rules`: `CaptureContributed.captured` says the contribution filled the pot. `CapturePot.fullAt`, `CaptureRules.capturedAt`, `CaptureSettings.durationS` and `ActionRefusal.potFull` are gone: a full pot is a captured relic, and its next contribution is `already_owned`. `CapturePot.plus` adds a contribution.
+- `battle_protocol`: `CaptureView.capturedAt` and `AddedToCapture.capturedAt` gone; `protocolVersion` 2; samples in `test/fixtures/v2`, `v1` deleted. A version 1 frame throws `UnsupportedVersionException`.
+- `battle_host`: the capture handler calls `Relics.capture` in the same plan when the pot fills, so `AddedToCapture` and `RelicCaptured` (and the victory hold) come out of the one order. `CaptureEnds` and `finishCapture` gone; `snapshotVersion` 3 without `fullAt`. `Rewards` rebuilds the full pot from the state before the order and the batch's `AddedToCapture`, so decision 179's share counts the filling contribution.
+- `battle_client`: `ModelRules.captureDuration` gone; the rules text says the order that fills the pot makes the relic yours at once; the relic line shows the pot only. The recorded streams were recorded again with `battle_host`'s `tool/record_streams.dart`.
+- App: `RelicPot.capturedAt`, the countdown line and `relicPotEnds` (en, fr) gone, and `pot_full` from the refusal texts.
+- Backend: `battle_rules`, `battle_protocol` and `plan_data` vendored again. Deploy every function that holds them: `api_keys`, `battle_host`, `battle_log`, `create_battle`, `create_war`, `daily_stats`, `end_battle`, `guild_requests`.
+
+**Numbers.** `AddedToCapture` is 28 bytes in version 2 (34 in version 1 when it filled the pot); a relic's pot in view is 1 byte smaller, 7 when it was full. The other measured sizes are unchanged.
+
+**Deviations.**
+- The recorded streams changed by more than the version byte: they also pick up older data changes that no one had recorded (HQ values of decision 248). Nothing was edited by hand.
+- The soul runners (`bin/trial.dart`, `bin/war.dart`) lost `captureDuration` and `--capture-s`; `trial.dart` also gained the `captureRadiusM` it lacked. Left uncommitted in soul (`war.dart` is untracked there).
+
+**Questions raised.** Q-REL-20 (decision 222 names captures among its timers; assumed it no longer applies to them). Q-REL-17's assumption no longer mentions when the capture ends.
+
+**Not done.** No screenshot: the widget test `decision 251 a pot one order from full shows no countdown` shows the panel; a web capture is left for the owner's check.
+
+**Before it runs live.** End the battles running on the hosts, then rebuild both hosts (8081, 8083) and the app together: their write-ahead logs and snapshots are version 1 and 2, and none is migrated. Battle logs from before no longer open.

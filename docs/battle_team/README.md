@@ -122,7 +122,7 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.17](sessions/m7-17-unit-action-place.md) | Orders: the unit, then the action, then the place | `battle_team`, `battle_client` | M7.15, M7.16 | merged |
 | [M7.18](sessions/m7-18-players-battle-log.md) | The players' battle log | `battle_stats`, `battle_host`, `battle_backend`, `battle_team` | M7.17 | PR open #85 |
 | [M7.22](sessions/m7-22-deploy-needs-room.md) | A deployment needs room under the section cap | `battle_team` (plan, app), `battle_rules`, `battle_host`, `battle_client`, `battle_backend` | none | done locally, not pushed |
-| [M7.23](sessions/m7-23-capture-at-once.md) | A relic is captured as soon as its pot is full | `battle_team` (plan, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_backend` | M7.22 | todo |
+| [M7.23](sessions/m7-23-capture-at-once.md) | A relic is captured as soon as its pot is full | `battle_team` (plan, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_backend` | M7.22 | done locally, not pushed |
 | [M7.24](sessions/m7-24-commander-armed.md) | A resurrected commander comes back with his default weapon | `battle_team` (plan), `battle_host` | M7.23 | todo |
 | [M7.25](sessions/m7-25-arrival-ap.md) | A unit's AP when it comes onto the field | `battle_team` (plan, app), `battle_rules`, `battle_host`, `battle_client`, `battle_backend` | M7.24 | todo |
 
