@@ -57,3 +57,28 @@ After M7.22 to M7.25 are merged:
 - rebuild both hosts (8081, 8083) and the app together (M7.23 changed the wire format);
 - deploy the functions the backend PRs name;
 - push the submodules before the hawkbee pin.
+
+## Session log (2026-12-12)
+
+**Built.**
+- Plan: decisions 256 and 257 recorded in `00-overview.md`; decision 110 marked revised by 257. ECO-07 says a bought unit arrives with `purchase.arrival_ap` and the test unit with all its AP; HQ-33 says the commander deploys for no AP; UNIT-29's "each unit paying 10 AP" excepts him. `data/battle.yaml` version 11: a `purchase` block with `arrival_ap: 10`.
+- `battle_rules`: `PurchaseSettings.arrivalAp` read from `purchase.arrival_ap`, written back by `toData`; `validateGameData` and `validateSettings` refuse a negative value. `ApPool.arriving` gives a pool at `min(ap, max)`. `StorageRules.deployCost(isCommander:)` is `deploy_ap`, 0 for the commander, and `deploy` pays it: a stored commander with 0 AP deploys.
+- `battle_host`: `SectionOrders._arrivalPool` gives a bought unit `ApPool.arriving` with `arrival_ap`, the test unit `ApPool.full`. An admitted section's commander still starts full (decision 210); deploying him leaves his pool full.
+- `battle_client`: `OrderPreCheck.deployCost(unitType)`; `deploy` pays it, so a stored commander with 0 AP passes.
+- App: `StorageState.deployAp` replaced by `deployCosts` (by unit ID, from `deployCost`); the storage panel shows the cost under each stored unit, and under the commander "The commander deploys for no AP" (`storageDeployFree`, en, fr) instead of a cost.
+- Backend: `battle_rules` and `plan_data` vendored again. Deploy `api_keys`, `battle_host`, `battle_log`, `create_battle`, `create_war`, `daily_stats`, `end_battle` and `guild_requests`.
+
+**Tests.** `ECO-07 a bought unit arrives with 10 AP` (rules data, host), `UNIT-44 a bought test unit arrives with all its AP` (host), `decision 210 a new section's commander arrives with a full pool` (host admission), `COMBAT-02 a bought unit recovers from 10 AP at the battle's rate` (rules, host), `HQ-33 the commander deploys for no AP, with 0 AP` (rules, host, pre-check, storage cubit), `HQ-33 a soldier with 9 AP is refused a deployment` (rules, host, pre-check), `ECO-07` validation of a negative `arrival_ap`, `M7.25 the storage panel shows no deployment cost on the commander` (en, fr).
+
+**Numbers.** Rules 669, host 531, client 319, app 1026 tests, all at 100 % line coverage.
+
+**Deviations.**
+- The rules test `decision 125 no lock after a commander's death` expected the resurrected commander to wait 10 hours for his 10 AP; with decision 257 he deploys at once, and the test now checks that, and that a soldier stored by his death still waits.
+- No host test relied on a bought unit's 30 AP, so no fixture needed AP given by hand.
+- The settings a host keeps in its snapshot now hold `purchase`: a snapshot written before this session no longer reads. M7.23 already requires the running battles to end before the rebuild.
+
+**Questions raised.** None. A testing battle keeps `arrival_ap` at 10 unless its settings override it (`{'purchase': {'arrival_ap': …}}` works like any setting); the issue says nothing more.
+
+**Show it.** A render of the real `StoragePanel` over a `StorageCubit` with a stored commander and a stored soldier, through a throwaway widget test with the Roboto font and the app's dark theme (not committed; not the whole app in a browser), in English and French: the commander's row says he deploys for no AP, the soldier's says 10 AP.
+
+**For the next AI war.** The soul runners buy units and act with them at once: a bought soldier now has 10 AP, and waits for the rest at the battle's rate.
