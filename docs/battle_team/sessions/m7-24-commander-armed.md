@@ -31,3 +31,18 @@
 ## Acceptance criteria
 - [ ] The acceptance criteria of the issue (m7-client.md, Issue 24).
 - [ ] The definition of done (`docs/battle_team/agent-workflow.md` §4).
+
+## Session log (2026-12-12)
+
+**Built.**
+- Plan: decision 253 recorded in `00-overview.md`; UNIT-28 says the commander comes back with his type's default weapon, loaded; COMBAT-29 points to it. Q-CBT-44 holds the assumption that the weapon he carried still drops where he died.
+- `battle_host`: `SectionOrders.commanderDied` gives the commander `WeaponState.forNewUnit(commander.type, battle.definitions.combat)` instead of an empty slot. `CommandHandler._dies` still drops the weapon he carried first, so a commander who had swapped gets his type's default, not the weapon he died with.
+- Tests (`test/src/orders/section_orders_test.dart`): `UNIT-28 a resurrected commander has his default weapon, loaded`, `COMBAT-29 a killed commander's weapon lies where he died` (he dies with a half-empty machine gun; it lies on his cell), `UNIT-28 the resurrected commander's weapon reaches his section's private view` (through the host's update stream).
+
+**Numbers.** Host: 526 tests, 100 % line coverage.
+
+**Deviations.** None. Every commander type has a default weapon (the rifle), so the "stop and ask" case did not arise.
+
+**Questions raised.** Q-CBT-44.
+
+**Not done.** No screenshot: no app change; the private view already carries the weapon and its rounds.
