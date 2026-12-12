@@ -1,0 +1,59 @@
+# Session M7.23: A relic is captured as soon as its pot is full
+
+**Issue:** `apps/battle_team/plan/milestones/m7-client.md`, Issue 23. It is the specification of this session: read it entirely, with the milestone's "Conventions".
+**Packages:** `apps/battle_team` (plan, app), `packages/battle_rules`, `packages/battle_protocol`, `packages/battle_host`, `packages/battle_client`, `packages/battle_backend` (vendored copies) · **Branch:** `bt/m7-23-capture-at-once` · **Depends on:** M7.22 (shared packages, one at a time).
+**Skills:** `vgv-ai-flutter-plugin:testing`, `vgv-ai-flutter-plugin:green-gate`, `vgv-ai-flutter-plugin:bloc` (the app part).
+**Read** (`plan/` is `apps/battle_team/plan/`):
+- **Rules:** RELIC-05 to RELIC-09, RELIC-14; decisions 97, 170, 173, 176, 179 (what decision 251 revises and keeps).
+- **Data:** `capture` in `data/battle.yaml`.
+- **Rules code:** `CaptureRules`, `CapturePot.fullAt` and `capturedAt` (`battle_rules/lib/src/actions/capture.dart`); `CaptureSettings` (`battle_rules/lib/src/data/battle_settings.dart`).
+- **Host code:**
+  - `orders/relics.dart`: `AddedToCapture` schedules `CaptureEnds`.
+  - `core/battle.dart`: the `CaptureEnds` timer.
+  - `core/snapshot_codec.dart`: `snapshotVersion`, `fullAt`, `captureEnds`.
+  - `stream/section_views.dart`.
+- **Wire:** `CaptureView.capturedAt` (`battle_protocol/lib/src/messages.dart`) and `AddedToCapture.capturedAt` (`events.dart`), with their codecs in `codec/wire.dart` and `codec/wire_messages.dart`.
+- **Client code:** `ModelView`'s relic lines (`battle_client/lib/src/agent/model_view.dart`) and `OrderPreCheck.contributeToCapture`.
+- **App code:** `RelicPot` (`lib/battle/orders/relic_pot.dart`) and `RelicPots` (`lib/battle/widgets/relic_pots.dart`).
+
+## Steps, in this order (one PR per package)
+1. **Plan** (`battle_team`):
+   - Record decision 251 in `specs/00-overview.md` as the issue words it, and mark decisions 97, 170 and 173 revised by it.
+   - Rewrite RELIC-05 (no 30-minute capture), RELIC-08 (the progress is the pot) and RELIC-09 (no duration among the settings).
+   - Delete `capture.duration_s` from `data/battle.yaml`.
+2. **`battle_rules`**:
+   - The contribution that fills the pot captures the relic: `contribute` returns a result that says so.
+   - `fullAt`, `capturedAt` and `CaptureSettings.durationS` go.
+   - `ActionRefusal.potFull` goes too if nothing can reach it any more: a full pot is a captured relic, and its next contribution is `already_owned`.
+   - Fix the scenarios that waited for a capture.
+3. **`battle_protocol`**: `CaptureView.capturedAt` and `AddedToCapture.capturedAt` go. **This changes the wire format.** Write new samples in both encodings, and record the sizes.
+4. **`battle_host`**:
+   - The capture (`RelicCaptured`, the XP share of decision 179) happens on the contribution that fills the pot.
+   - `CaptureEnds` and its scheduling go.
+   - The snapshot drops `fullAt` and the timer: bump `snapshotVersion` to 3.
+5. **`battle_client`**: `ModelView` says nothing of a capture time; `OrderPreCheck` loses the full-pot case if step 2 dropped it. In `ModelRules`, the `captureDuration` field goes.
+6. **The app**: `RelicPot` and its widget lose the countdown and its texts (en, fr). A full pot no longer shows: the relic is the team's.
+7. **`battle_backend`**: vendor `battle_rules`, `battle_protocol` and `plan_data` again (`melos run backend:vendor` in hawkbee). Say in the PR which functions to deploy: those that read the battle settings or the protocol.
+8. **Gates** per package (§4, §6); **show it**: a screenshot of the team's pot filling, then the relic owned. **Finish** (§5): rules, protocol, host, client, backend, then battle_team and hawkbee. Say in the hawkbee PR that the hosts and the app must be rebuilt together.
+
+## Tests to write
+- `RELIC-05 the contribution that fills the pot captures the relic` (rules and host, same tick, `RelicCaptured` sent).
+- `RELIC-06 an enemy in the radius blocks the contribution that would fill the pot`.
+- `RELIC-08 an enemy entering the radius empties a pot that is not full`.
+- `RELIC-09 the capture settings hold no duration` (data loads; an old `duration_s` key is refused like any unknown key, if the loader refuses unknown keys).
+- `decision 179 the capture XP is shared when the pot fills`.
+- Protocol: the new samples decode, and the sizes are recorded.
+
+## Stop and ask when
+- Battles running on the hosts at the rebuild must survive it: a host restores only snapshots of its own version. Reading version 2 needs a migration, in which a full pot captures at load. Ask the owner whether to write it or let those battles be closed.
+- A rule other than RELIC-05 to RELIC-09 still speaks of a capture duration: propose the fix as a question for `95-open-questions.md`.
+
+## Pitfalls
+- Victory (RELIC-14: relics held for `victory.hold_s`) is a different timer. It does not change.
+- The trial and war runners in the soul repository (`private/trials/bt_model_trial/bin/trial.dart` and `war.dart`) pass `captureDuration` and `capture.duration_s`. After this session they no longer build: update them, or tell the owner if the session runs where soul is absent.
+- The recorded streams that `battle_client` ships as fixtures (`test/fixtures/streams/*.hex`) are binary. If one fails to decode after the wire change, record it again with the tool that made it; never hand-edit one.
+- `ModelView`'s rules text explains the capture with `rules.captureDuration` ("the relic is yours after …"). Rewrite that sentence, not just the number.
+
+## Acceptance criteria
+- [ ] The acceptance criteria of the issue (m7-client.md, Issue 23).
+- [ ] The definition of done (`docs/battle_team/agent-workflow.md` §4 and §6).

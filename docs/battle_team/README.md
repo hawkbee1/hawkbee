@@ -121,7 +121,11 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.16](sessions/m7-16-mortar-and-scout.md) | The mortar and the motorbike scout | `battle_team` (data, app), `battle_rules`, `battle_protocol`, `battle_stats`, `battle_client`, `battle_host` | M7.15 | merged |
 | [M7.17](sessions/m7-17-unit-action-place.md) | Orders: the unit, then the action, then the place | `battle_team`, `battle_client` | M7.15, M7.16 | merged |
 | [M7.18](sessions/m7-18-players-battle-log.md) | The players' battle log | `battle_stats`, `battle_host`, `battle_backend`, `battle_team` | M7.17 | PR open #85 |
+| [M7.22](sessions/m7-22-deploy-needs-room.md) | A deployment needs room under the section cap | `battle_team` (plan, app), `battle_rules`, `battle_host`, `battle_backend` | none | todo |
+| [M7.23](sessions/m7-23-capture-at-once.md) | A relic is captured as soon as its pot is full | `battle_team` (plan, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_backend` | M7.22 | todo |
+| [M7.24](sessions/m7-24-commander-armed.md) | A resurrected commander comes back with his default weapon | `battle_team` (plan), `battle_host` | M7.23 | todo |
+| [M7.25](sessions/m7-25-arrival-ap.md) | A unit's AP when it comes onto the field | `battle_team` (plan, app), `battle_rules`, `battle_host`, `battle_client`, `battle_backend` | M7.24 | todo |
 
-Parallel once their dependencies are merged: **M7.1 ∥ M7.2** at the start; **M7.6 ∥ M7.8 ∥ M7.10 ∥ M7.11 ∥ M7.12** after M7.1, one at a time in the app to avoid rebases; M7.13 last. M7.14 runs after the two golden packages exist; it and M7.13 both need `linux/` in the app, and the first adds it. M7.15, M7.16, M7.17 run in that order (they share packages), then M7.18. M6.8 stays open beside M7.
+Parallel once their dependencies are merged: **M7.1 ∥ M7.2** at the start; **M7.6 ∥ M7.8 ∥ M7.10 ∥ M7.11 ∥ M7.12** after M7.1, one at a time in the app to avoid rebases; M7.13 last. M7.14 runs after the two golden packages exist; it and M7.13 both need `linux/` in the app, and the first adds it. M7.15, M7.16, M7.17 run in that order (they share packages), then M7.18. M7.22 to M7.25 run in that order (they share packages), then one rebuild of the hosts and the app. M6.8 stays open beside M7.
 
 Status values: `todo` → `in progress` → `PR open #N` → `merged`. The session agent updates its own row.

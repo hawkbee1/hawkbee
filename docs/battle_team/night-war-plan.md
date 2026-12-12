@@ -2,7 +2,7 @@
 
 The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 258 below are theirs.
 
-Each issue becomes a session file in `docs/battle_team/sessions/`. Order: 1 to 4 together (rules and host, one wire change, one rebuild), then 5 and 6, then 7 and 8, then 9 and 10, then 11.
+Each issue becomes a session file in `docs/battle_team/sessions/`: issues 1 to 4 are M7.22 to M7.25 (M7 Issues 22 to 25). Order: 1 to 4 together (rules and host, one wire change, one rebuild), then 5 and 6, then 7 and 8, then 9 and 10, then 11.
 
 Each "Assumed" below is a guess to correct if wrong.
 
@@ -17,8 +17,7 @@ Each "Assumed" below is a guess to correct if wrong.
 **Change.**
 - `battle_rules`: `DeployRefusal.noRoom` (code `no_room`); `deploy` takes the section's active count and cap, as the purchase does.
 - `battle_host`: pass the count where it calls `deploy`.
-- `battle_client`: `OrderPreCheck.deploy` refuses with `no_room`.
-- App: `StorageCubit._checkDeploy` passes the section's field count to the pre-check, so each Deploy button turns off and says "No room for one more unit" (the en and fr texts exist). The storage panel shows the count, for example "5 / 5 on the field".
+- `battle_client` and the app already refuse it: `OrderPreCheck.deploy` checks the room when `StorageCubit._checkDeploy` passes the section, and the Deploy button says "No room for one more unit". The storage panel gains the count, for example "5 / 5 on the field".
 - Tests: `UNIT-39 refuses a deployment with no room left`, in the rules, on the host, in the pre-check, and in the storage cubit and panel.
 
 ## 2. Decision 251: a relic is captured as soon as its pot is full
