@@ -1,14 +1,8 @@
 # Plan: host, rules and AI player after the night war
 
-The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 257 below are theirs.
+The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 258 below are theirs.
 
 Each issue becomes a session file in `docs/battle_team/sessions/`. Order: 1 to 4 together (rules and host, one wire change, one rebuild), then 5 and 6, then 7 and 8, then 9 and 10, then 11.
-
-## Still open
-
-- **Q1 (issue 10).** Ads off mobile: AdSense on the web, and no desktop builds for players (recommended below)?
-- **Q2 (issue 11).** A relic victory on mesnil_au_grain needs all 5 of its relics held for 24 hours (RELIC-14, `victory` in `data/battle.yaml`). Keep it for the war, or shorten the hold in the war's settings, for example to 1 hour?
-- **Q3 (issue 9).** Today a shot at a position hurts only units: the splash loop of `_fireAt` (`orders/command_handler.dart`) skips the HQs, so no splash damages an HQ, from an AI or a person. Should a person's splash damage the HQ?
 
 Each "Assumed" below is a guess to correct if wrong.
 
@@ -130,22 +124,27 @@ Two images for the large maps: the whole map, and a zoom around the section's un
   - `player_away`, outside the window;
   - `ai_quota_spent`, when the quota is used up;
   - `in_person_only`, for the section's first deployment of the battle, or a shot at the enemy HQ: a `Fire` at it, a `FireAt` a position inside its hit box (decision 248), or a first-person shot aimed inside it.
-  - Splash: nothing to do while no splash damages an HQ (Q3). If people's splash does, an AI's splash still skips the HQ.
+  - Splash at an HQ: see decision 258 below.
 - `battle_client`: `OrderPreCheck` knows the three refusals, so `ModelAgent` does not send them. `ModelView` tells the model what is left of its quota and which orders are its player's.
 - App: the three codes in the en and fr texts. The account screen shows the AI's state, for example "Your AI: 143 orders left, until tomorrow 18:40 unless you play".
 - Runners: the trial and night war accounts get the `btbot` label.
 
-## 10. Decision 255: ads, through Google AdMob
+**Decision 258** (designer, 2026-12-12): *Splash damages an HQ within its radius, as it damages units (COMBAT-55), except splash from an AI's shot (decision 254).* Today no splash reaches an HQ: the splash loop of `_fireAt` (`orders/command_handler.dart`) takes only units.
+- Assumed: the distance is from the landing point to the HQ's hit box (decision 248), and splash hurts any HQ in the radius, friend or foe, as COMBAT-55 does for units.
+- `battle_host`: `_fireAt` adds each HQ to the splash victims, with armour `hq`, unless the order's origin is `ai` from an account without the `btbot` label. The world's bombard is unchanged.
+- Tests: `COMBAT-55 splash damages an HQ in its radius` and `AI-xx an AI's splash spares the HQ`, with the rule's final ID.
+
+## 10. Decision 255: ads from Google (AdMob, AdSense)
 
 **Decision to record** (designer, 2026-12-12): *The app shows ads from Google's network: a banner, a full-screen ad (interstitial) when a battle log opens, and rewarded ads that give goodies.* The goodies (skins, AP, bonuses) are defined later. AP and bonuses change the rules, so each needs its own decision then. Assumed: the banner sits on the battle screen, clear of the 3D view's controls.
 
 **Code.**
-- The plugin is `google_mobile_ads` (AdMob). It runs on Android and iOS only (Q1).
+- The plugin is `google_mobile_ads` (AdMob). It runs on Android and iOS only.
 - App: an `ads` feature behind an `Ads` port: show a banner, show an interstitial, and show a rewarded ad that answers with its reward. It has an AdMob adapter on Android and iOS, an AdSense adapter on the web, a no-op adapter elsewhere, and a fake in the tests. No ad code reaches `battle_client` or the AI player.
 - Consent: players in France and the rest of the EEA must consent before ads are personalised. On mobile, the plugin's User Messaging Platform (`ConsentInformation`) asks for it at launch; on the web, AdSense's own consent message.
-- **Off mobile (Q1), recommended:**
-  - Web: AdSense through `google_adsense` (Flutter's labs package, 0.1.2). Its ad unit widget (experimental) shows the banner, and H5 Games Ads (its `h5` library, Google's Ad Placement API) show the interstitial and the rewarded ads. H5 Games Ads is a closed beta: apply with an approved AdSense account and the game on a site the owner runs.
-  - macOS, Windows and Linux: Google has no ad network there, and no Flutter package covers them (the few desktop networks ship native or Unity SDKs). Do not publish these builds to players: on a computer, they play the web version in a browser. The builds stay for development.
+- **Off mobile** (designer, 2026-12-12):
+  - Web: assumed AdSense, through `google_adsense` (Flutter's labs package, 0.1.2). Its ad unit widget (experimental) shows the banner, and H5 Games Ads (its `h5` library, Google's Ad Placement API) show the interstitial and the rewarded ads. H5 Games Ads is a closed beta: apply with an approved AdSense account and the game on a site the owner runs.
+  - macOS, Windows and Linux: the builds go to players, with no ads for now. Google has no ad network there, and no Flutter package covers them; a revenue system for them is researched later (hawkbee1/gtd #607). Until then, a player on a computer keeps their AI running (decision 254) without seeing an ad.
 - Development shows Google's test ad units only. Real units go in at release, so the team's own devices never count impressions.
 - Stack: an Ads section in `stack/06-accounts-and-services.md`.
 - Owner: create the AdMob account, the app's IDs (Android manifest, iOS `Info.plist`) and the ad units.
@@ -166,7 +165,7 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 
 **Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 9). It runs after issue 7, so the war tests the better agent.
 
-**Map and length** (designer, 2026-12-12). One battle on mesnil_au_grain, with no time limit: it lasts until a team wins (RELIC-14: only one HQ left, or the relics held, Q2). The game's bots have none of decision 254's limits, so they fire at HQs. The runner stops when the host ends the battle; if neither team wins, it runs until stopped by hand.
+**Map and length** (designer, 2026-12-12). One battle on mesnil_au_grain, with no time limit: it lasts until a team wins (RELIC-14: only one HQ left, or all 5 relics held for 2 hours: the war's settings set `victory.hold_s` to 7200). The game's bots have none of decision 254's limits, so they fire at HQs. The runner stops when the host ends the battle; if neither team wins, it runs until stopped by hand.
 
 ## Before it runs live
 
