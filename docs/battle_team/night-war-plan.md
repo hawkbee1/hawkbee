@@ -1,13 +1,13 @@
 # Plan: host, rules and AI player after the night war
 
-The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 255 below are theirs.
+The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 256 below are theirs.
 
-Each issue becomes a session file in `docs/battle_team/sessions/`. Order: 1, 2 and 3 together (rules and host, one wire change, one rebuild), then 4 and 5, then 6 and 7, then 8 and 9, then 10.
+Each issue becomes a session file in `docs/battle_team/sessions/`. Order: 1 to 4 together (rules and host, one wire change, one rebuild), then 5 and 6, then 7 and 8, then 9 and 10, then 11.
 
 ## Still open
 
-- **Q1 (issue 9).** AdMob runs only on Android and iOS, and the app also builds for web, macOS and Windows. There: no ads, another network (AdSense for the web), or publish only on Android and iOS? While those builds exist, a player on them keeps their AI running (issue 8) without seeing an ad.
-- **Q2 (issue 10).** Which maps and how long for the next automated war? Recommended: mesnil_au_grain and saint_lo_1km, 2 hours each.
+- **Q1 (issue 10).** AdMob runs only on Android and iOS, and the app also builds for web, macOS and Windows. There: no ads, another network (AdSense for the web), or publish only on Android and iOS? While those builds exist, a player on them keeps their AI running (issue 9) without seeing an ad.
+- **Q2 (issue 11).** Which maps and how long for the next automated war? Recommended: mesnil_au_grain and saint_lo_1km, 2 hours each.
 
 Each "Assumed" below is a guess to correct if wrong.
 
@@ -49,7 +49,15 @@ Each "Assumed" below is a guess to correct if wrong.
 
 **Change.** `battle_host` `SectionOrders.commanderDied` (`orders/section_orders.dart`) sets `WeaponState.forNewUnit(commander.type, combat)` instead of `WeaponState.unarmed()`. Test: `UNIT-28 a resurrected commander has his default weapon, loaded`.
 
-## 4. Shots accepted with an empty magazine (to investigate)
+## 4. Decision 256: a bought unit arrives with 10 AP
+
+**Today.** A bought unit arrives with a full pool, 30 AP (`ApPool.full` in `SectionOrders`, `orders/section_orders.dart`).
+
+**Decision to record** (designer, 2026-12-12): *A bought unit arrives with 10 AP, then recovers as usual (COMBAT-02).* In ECO-07. Assumed: a new section's commander is not bought, so he still arrives with a full pool (decision 210).
+
+**Change.** `data/battle.yaml`: `purchase.arrival_ap: 10`, read into the battle settings. `battle_host`: the bought unit's pool starts at that value. Test: `ECO-07 a bought unit arrives with 10 AP`.
+
+## 5. Shots accepted with an empty magazine (to investigate)
 
 **Seen.** Battle 1, 02:38: blue soldiers shown with "rounds 0" had fire orders accepted, while 20 other shots were refused `empty_magazine`.
 
@@ -57,13 +65,13 @@ Each "Assumed" below is a guess to correct if wrong.
 
 **Work.** A `battle_host` test: fire down to 0, reload, wait for the reload to end, and read the section's update stream. If `rounds` stays 0, send the private view when a reload ends (`stream/section_views.dart`). If not, look at `ModelView`'s rounds instead.
 
-## 5. Relics a team cannot reach (map check)
+## 6. Relics a team cannot reach (map check)
 
 **Seen.** Battle 5 (la_trinite): red sent 599 moves toward relic-3 (cell 820, 610), all refused `no_path`.
 
 **Work.** In `battle_map`, a check (in `place_starts` or a test over the built maps) that every relic and every HQ start can be reached on foot from each HQ start, with `battle_pathfinding`. Run it on the 8 maps. Move any relic that fails (RELIC-28 allows walled-in relics, but a map should not start with one).
 
-## 6. AI player (`battle_client` `ModelAgent`)
+## 7. AI player (`battle_client` `ModelAgent`)
 
 The night's main limit: the models see no terrain, and the agent cuts a move in a straight line, so rivers and towns stopped them dead. There were 907 `no_path` refusals on saint_lo_1km and 1,114 on la_trinite, and the armies met only on the 500 m map.
 
@@ -71,7 +79,7 @@ The night's main limit: the models see no terrain, and the agent cuts a move in 
 - **Relics it holds.** Send no capture order for a relic the team owns or whose pot is full: 149 `already_owned` refusals in battle 1 alone. Use `OrderPreCheck`, the same check as the app, and say in the view that the order was dropped.
 - **The first deploy waits for the commander.** Wait for the first snapshot that holds the section's commander before deploying. Today the first purchases are refused `commander_not_deployed` and the next round deploys again.
 
-## 7. Images for the AI players: a top-down map
+## 8. Images for the AI players: a top-down map
 
 **What** (designer, 2026-12-12). Each decision sends the model a top-down map of what its section sees, beside the text view. AI-03: the image shows only what the section sees (its fog), nothing more.
 
@@ -83,11 +91,11 @@ The night's main limit: the models see no terrain, and the agent cuts a move in 
 - own units with their short ids, seen enemies, relics with their owner and pot, and the HQs;
 - a grid labelled in metres, so the model reads coordinates off it.
 
-Two images for the large maps: the whole map, and a zoom around the section's units. Each image is saved and named in the AI-tuning log (`ModelOrderLog`). This also shows the models the terrain the text view lacks, the other half of issue 6.
+Two images for the large maps: the whole map, and a zoom around the section's units. Each image is saved and named in the AI-tuning log (`ModelOrderLog`). This also shows the models the terrain the text view lacks, the other half of issue 7.
 
-## 8. Decision 254: limits on players' AI
+## 9. Decision 254: limits on players' AI
 
-**Why.** The game earns money from ads, which only people see (issue 9). A player may let an AI play through the API (AI-03, AI-04), but must keep playing in person, in the app.
+**Why.** The game earns money from ads, which only people see (issue 10). A player may let an AI play through the API (AI-03, AI-04), but must keep playing in person, in the app.
 
 **Decision to record** (designer, 2026-12-12). It revises AI-03 and decision 157 ("only the rate of its calls is limited").
 - *An account's API key works only for 24 hours after its player's last action in the game. Outside that window, the host refuses the key's orders.*
@@ -117,7 +125,7 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - App: the three codes in the en and fr texts. The account screen shows the AI's state, for example "Your AI: 143 orders left, until tomorrow 18:40 unless you play".
 - Runners: the trial and night war accounts get the `btbot` label.
 
-## 9. Decision 255: ads, through Google AdMob
+## 10. Decision 255: ads, through Google AdMob
 
 **Decision to record** (designer, 2026-12-12): *The app shows ads from Google's network: a banner, a full-screen ad (interstitial) when a battle log opens, and rewarded ads that give goodies.* The goodies (skins, AP, bonuses) are defined later. AP and bonuses change the rules, so each needs its own decision then. Assumed: the banner sits on the battle screen, clear of the 3D view's controls.
 
@@ -129,7 +137,7 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - Stack: an Ads section in `stack/06-accounts-and-services.md`.
 - Owner: create the AdMob account, the app's IDs (Android manifest, iOS `Info.plist`) and the ad units.
 
-## 10. The next automated war: one section per model on each side
+## 11. The next automated war: one section per model on each side
 
 **What** (designer, 2026-12-12). As many sections per team as there are Ollama models. Each model plays one section in blue and one in red, so both teams field the same models.
 
@@ -143,10 +151,10 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - **Memory.** qwen3:235b needs 142 GB, gpt-oss:120b 65 GB, and deepseek-r1:70b 42.5 GB. Before the war, check that the Ollama machine loads each one. A model that cannot load sits out, logged as `model_error`, as in the night war.
 - **Base models.** starcoder2:3b and qwen2.5-coder:1.5b-base are not tuned to chat, so they will likely send nothing usable. They still play.
 
-**Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 8). The maps and the length are Q2's. It runs after issue 6, so the war tests the better agent.
+**Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 9). The maps and the length are Q2's. It runs after issue 7, so the war tests the better agent.
 
 ## Before it runs live
 
-- Issues 1 to 3: decision 251 changes the wire format (`CaptureView`). Rebuild both hosts (8081, 8083) and the app together.
-- Issue 8: a new Appwrite table (`bt_ai_usage`) pushed from `backend/appwrite.config.json`, and the `btbot` label on the bot accounts.
+- Issues 1 to 4: decision 251 changes the wire format (`CaptureView`). Rebuild both hosts (8081, 8083) and the app together.
+- Issue 9: a new Appwrite table (`bt_ai_usage`) pushed from `backend/appwrite.config.json`, and the `btbot` label on the bot accounts.
 - Push the submodules before the hawkbee pin.
