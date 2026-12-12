@@ -1,13 +1,14 @@
 # Plan: host, rules and AI player after the night war
 
-The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 256 below are theirs.
+The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 257 below are theirs.
 
 Each issue becomes a session file in `docs/battle_team/sessions/`. Order: 1 to 4 together (rules and host, one wire change, one rebuild), then 5 and 6, then 7 and 8, then 9 and 10, then 11.
 
 ## Still open
 
-- **Q1 (issue 10).** AdMob runs only on Android and iOS, and the app also builds for web, macOS and Windows. There: no ads, another network (AdSense for the web), or publish only on Android and iOS? While those builds exist, a player on them keeps their AI running (issue 9) without seeing an ad.
-- **Q2 (issue 11).** Which maps and how long for the next automated war? Recommended: mesnil_au_grain and saint_lo_1km, 2 hours each.
+- **Q1 (issue 10).** Ads off mobile: AdSense on the web, and no desktop builds for players (recommended below)?
+- **Q2 (issue 11).** A relic victory on mesnil_au_grain needs all 5 of its relics held for 24 hours (RELIC-14, `victory` in `data/battle.yaml`). Keep it for the war, or shorten the hold in the war's settings, for example to 1 hour?
+- **Q3 (issue 9).** Today a shot at a position hurts only units: the splash loop of `_fireAt` (`orders/command_handler.dart`) skips the HQs, so no splash damages an HQ, from an AI or a person. Should a person's splash damage the HQ?
 
 Each "Assumed" below is a guess to correct if wrong.
 
@@ -49,13 +50,20 @@ Each "Assumed" below is a guess to correct if wrong.
 
 **Change.** `battle_host` `SectionOrders.commanderDied` (`orders/section_orders.dart`) sets `WeaponState.forNewUnit(commander.type, combat)` instead of `WeaponState.unarmed()`. Test: `UNIT-28 a resurrected commander has his default weapon, loaded`.
 
-## 4. Decision 256: a bought unit arrives with 10 AP
+## 4. Decisions 256 and 257: a unit's AP when it comes onto the field
 
-**Today.** A bought unit arrives with a full pool, 30 AP (`ApPool.full` in `SectionOrders`, `orders/section_orders.dart`).
+**Today.** A bought unit arrives with a full pool, 30 AP (`ApPool.full` in `SectionOrders`, `orders/section_orders.dart`). Every deployment costs 10 AP, the commander's too (`StorageRules.deploy`).
 
-**Decision to record** (designer, 2026-12-12): *A bought unit arrives with 10 AP, then recovers as usual (COMBAT-02).* In ECO-07. Assumed: a new section's commander is not bought, so he still arrives with a full pool (decision 210).
+**Decisions to record** (designer, 2026-12-12):
+- 256: *A bought unit arrives with 10 AP, then recovers as usual (COMBAT-02). The test unit arrives with all its AP (UNIT-44).* In ECO-07. A new section's commander is not bought: he arrives with a full pool (decision 210).
+- 257: *Deploying a stored unit costs it 10 AP, except the commander, who deploys for nothing.* It revises decision 110, in HQ-33.
 
-**Change.** `data/battle.yaml`: `purchase.arrival_ap: 10`, read into the battle settings. `battle_host`: the bought unit's pool starts at that value. Test: `ECO-07 a bought unit arrives with 10 AP`.
+**Change.**
+- `data/battle.yaml`: `purchase.arrival_ap: 10`, read into the battle settings.
+- `battle_host`: a bought unit's pool starts at that value, the test unit's (`testUnitId`) full.
+- `battle_rules`: `StorageRules.deploy` takes no AP from the commander (`isCommander`).
+- `battle_client` and the app: `OrderPreCheck` and the storage panel show no deploy cost for the commander.
+- Tests: `ECO-07 a bought unit arrives with 10 AP`, `UNIT-44 a bought test unit arrives with all its AP`, `HQ-33 the commander deploys for no AP`.
 
 ## 5. Shots accepted with an empty magazine (to investigate)
 
@@ -101,6 +109,7 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - *An account's API key works only for 24 hours after its player's last action in the game. Outside that window, the host refuses the key's orders.*
 - *Within 24 hours, an account's AI may give 200 orders, plus 2 for each action its player made in person in the app.*
 - *Some actions are only in person: joining a war, the section's first deployment of a battle, and firing at the enemy HQ.*
+- *For an AI, a shot aimed inside the enemy HQ's hit box counts as firing at the HQ, and splash from a shot aimed outside it does not damage the HQ.*
 - *An AI plays only its account's own section. The game's own AI follows the same rule: one account, one section.*
 - *The game's own bots have none of these limits: the server-managed sections (AI-06) and the accounts the team runs for tests and trials.*
 
@@ -108,7 +117,7 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - A player's action is an order the host accepts from the app (origin `player`, AI-05), or joining a war. Refused orders earn nothing.
 - Every order the host receives from the key counts in the 200, accepted or refused.
 - The 24 hours slide: the count is over the last 24 hours, not per calendar day.
-- Firing at the HQ is a shot that targets it, or targets a position inside its hit box (decision 248). Splash from a shot aimed outside the hit box is allowed.
+- A first-person shot is aimed inside the HQ's hit box when its aim line, before dispersion, meets that box before anything else.
 
 **Specs and data.** `80-ai-and-automation.md`: AI-03 revised, then one rule each for the window, the quota, the in-person actions, the own section and the exemption. `data/battle.yaml`: an `ai_limits` block (`window_h: 24`, `base_orders: 200`, `orders_per_action: 2`).
 
@@ -120,7 +129,8 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - `battle_host`: in the order chain, for origin `ai` and no `btbot` label, refuse:
   - `player_away`, outside the window;
   - `ai_quota_spent`, when the quota is used up;
-  - `in_person_only`, for the section's first deployment of the battle or a shot at the enemy HQ.
+  - `in_person_only`, for the section's first deployment of the battle, or a shot at the enemy HQ: a `Fire` at it, a `FireAt` a position inside its hit box (decision 248), or a first-person shot aimed inside it.
+  - Splash: nothing to do while no splash damages an HQ (Q3). If people's splash does, an AI's splash still skips the HQ.
 - `battle_client`: `OrderPreCheck` knows the three refusals, so `ModelAgent` does not send them. `ModelView` tells the model what is left of its quota and which orders are its player's.
 - App: the three codes in the en and fr texts. The account screen shows the AI's state, for example "Your AI: 143 orders left, until tomorrow 18:40 unless you play".
 - Runners: the trial and night war accounts get the `btbot` label.
@@ -131,8 +141,11 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 
 **Code.**
 - The plugin is `google_mobile_ads` (AdMob). It runs on Android and iOS only (Q1).
-- App: an `ads` feature behind an `Ads` port: show a banner, show an interstitial, and show a rewarded ad that answers with its reward. It has an AdMob adapter on Android and iOS, a no-op adapter elsewhere, and a fake in the tests. No ad code reaches `battle_client` or the AI player.
-- Consent: players in France and the rest of the EEA must consent before ads are personalised. The plugin's User Messaging Platform (`ConsentInformation`) asks for it at launch.
+- App: an `ads` feature behind an `Ads` port: show a banner, show an interstitial, and show a rewarded ad that answers with its reward. It has an AdMob adapter on Android and iOS, an AdSense adapter on the web, a no-op adapter elsewhere, and a fake in the tests. No ad code reaches `battle_client` or the AI player.
+- Consent: players in France and the rest of the EEA must consent before ads are personalised. On mobile, the plugin's User Messaging Platform (`ConsentInformation`) asks for it at launch; on the web, AdSense's own consent message.
+- **Off mobile (Q1), recommended:**
+  - Web: AdSense through `google_adsense` (Flutter's labs package, 0.1.2). Its ad unit widget (experimental) shows the banner, and H5 Games Ads (its `h5` library, Google's Ad Placement API) show the interstitial and the rewarded ads. H5 Games Ads is a closed beta: apply with an approved AdSense account and the game on a site the owner runs.
+  - macOS, Windows and Linux: Google has no ad network there, and no Flutter package covers them (the few desktop networks ship native or Unity SDKs). Do not publish these builds to players: on a computer, they play the web version in a browser. The builds stay for development.
 - Development shows Google's test ad units only. Real units go in at release, so the team's own devices never count impressions.
 - Stack: an Ads section in `stack/06-accounts-and-services.md`.
 - Owner: create the AdMob account, the app's IDs (Android manifest, iOS `Info.plist`) and the ad units.
@@ -151,7 +164,9 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - **Memory.** qwen3:235b needs 142 GB, gpt-oss:120b 65 GB, and deepseek-r1:70b 42.5 GB. Before the war, check that the Ollama machine loads each one. A model that cannot load sits out, logged as `model_error`, as in the night war.
 - **Base models.** starcoder2:3b and qwen2.5-coder:1.5b-base are not tuned to chat, so they will likely send nothing usable. They still play.
 
-**Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 9). The maps and the length are Q2's. It runs after issue 7, so the war tests the better agent.
+**Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 9). It runs after issue 7, so the war tests the better agent.
+
+**Map and length** (designer, 2026-12-12). One battle on mesnil_au_grain, with no time limit: it lasts until a team wins (RELIC-14: only one HQ left, or the relics held, Q2). The game's bots have none of decision 254's limits, so they fire at HQs. The runner stops when the host ends the battle; if neither team wins, it runs until stopped by hand.
 
 ## Before it runs live
 
