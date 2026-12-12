@@ -26,7 +26,7 @@
    - `fullAt`, `capturedAt` and `CaptureSettings.durationS` go.
    - `ActionRefusal.potFull` goes too if nothing can reach it any more: a full pot is a captured relic, and its next contribution is `already_owned`.
    - Fix the scenarios that waited for a capture.
-3. **`battle_protocol`**: `CaptureView.capturedAt` and `AddedToCapture.capturedAt` go. **This changes the wire format.** Write new samples in both encodings, and record the sizes.
+3. **`battle_protocol`**: `CaptureView.capturedAt` and `AddedToCapture.capturedAt` go. **This changes the wire format**, so `protocolVersion` (`codec/fields.dart`) goes to 2 (designer, 2026-12-12): a stale peer gets `Goodbye(unsupportedVersion)`. Version 1 is not read any more, old logs included. Write the samples again in both encodings under `test/fixtures/v2`, delete `v1`, and record the sizes. `plan/stack/03-networking.md` names the samples "of version 1": make it 2.
 4. **`battle_host`**:
    - The capture (`RelicCaptured`, the XP share of decision 179) happens on the contribution that fills the pot.
    - `CaptureEnds` and its scheduling go.
@@ -34,7 +34,7 @@
 5. **`battle_client`**: `ModelView` says nothing of a capture time; `OrderPreCheck` loses the full-pot case if step 2 dropped it. In `ModelRules`, the `captureDuration` field goes.
 6. **The app**: `RelicPot` and its widget lose the countdown and its texts (en, fr). A full pot no longer shows: the relic is the team's.
 7. **`battle_backend`**: vendor `battle_rules`, `battle_protocol` and `plan_data` again (`melos run backend:vendor` in hawkbee). Say in the PR which functions to deploy: those that read the battle settings or the protocol.
-8. **Gates** per package (§4, §6); **show it**: a screenshot of the team's pot filling, then the relic owned. **Finish** (§5): rules, protocol, host, client, backend, then battle_team and hawkbee. Say in the hawkbee PR that the hosts and the app must be rebuilt together.
+8. **Gates** per package (§4, §6); **show it**: a screenshot of the team's pot filling, then the relic owned. **Finish** (§5): rules, protocol, host, client, backend, then battle_team and hawkbee. Say in the hawkbee PR that the hosts and the app must be rebuilt together, after the running battles end: their write-ahead logs are protocol version 1, so no snapshot migration is written.
 
 ## Tests to write
 - `RELIC-05 the contribution that fills the pot captures the relic` (rules and host, same tick, `RelicCaptured` sent).
@@ -42,10 +42,9 @@
 - `RELIC-08 an enemy entering the radius empties a pot that is not full`.
 - `RELIC-09 the capture settings hold no duration` (data loads; an old `duration_s` key is refused like any unknown key, if the loader refuses unknown keys).
 - `decision 179 the capture XP is shared when the pot fills`.
-- Protocol: the new samples decode, and the sizes are recorded.
+- Protocol: the version 2 samples decode, a version 1 frame throws `UnsupportedVersionException`, and the sizes are recorded.
 
 ## Stop and ask when
-- Battles running on the hosts at the rebuild must survive it: a host restores only snapshots of its own version. Reading version 2 needs a migration, in which a full pot captures at load. Ask the owner whether to write it or let those battles be closed.
 - A rule other than RELIC-05 to RELIC-09 still speaks of a capture duration: propose the fix as a question for `95-open-questions.md`.
 
 ## Pitfalls

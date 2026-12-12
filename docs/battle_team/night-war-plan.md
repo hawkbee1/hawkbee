@@ -2,9 +2,13 @@
 
 The AI war `aw-mxjod6ll` (2026-12-12, 8 maps, blue 3 sections against red 4, all sections played by Ollama models through `battle_client`'s `ModelAgent`) found the bugs and gaps below. The evidence, battle by battle, is in the night's study (`~/.bt_night_war/study.md` in the dev container). The designer answered the plan's questions the same day: decisions 251 to 258 below are theirs.
 
-Each issue becomes a session file in `docs/battle_team/sessions/`: issues 1 to 4 are M7.22 to M7.25 (M7 Issues 22 to 25). Order: 1 to 4 together (rules and host, one wire change, one rebuild), then 5 and 6, then 7 and 8, then 9 and 10, then 11.
+Each issue becomes a session file in `docs/battle_team/sessions/`: issues 1 to 4 are M7.22 to M7.25 (M7 Issues 22 to 25). Issue 9 is three sessions: 9a (host and accounts), 9b (client and app) and 9c (decision 258). Order:
+- 1, then 4: both change `StorageRules.deploy`, `OrderPreCheck.deploy` and the storage panel. 2, 3 and 5 go beside them. One host rebuild after all five.
+- 6 and 7 in parallel, then 8, which reuses 7's built map in the runner.
+- 9a, then 9b and 9c. 10 at any time: the ads have no code link to 9.
+- 11 last, after 6 (its map), 7 (the better agent), 9a (the `btbot` label) and the rebuild.
 
-Each "Assumed" below is a guess to correct if wrong.
+Each "Assumed" below goes into `95-open-questions.md` as a question with "Assumed: …", in its issue's session.
 
 ## 1. Decision 252: a deployment needs room under the section cap (host bug)
 
@@ -29,7 +33,7 @@ Each "Assumed" below is a guess to correct if wrong.
 **Code.**
 - `battle_rules`: `actions/capture.dart`. The contribution that fills the pot captures the relic. `capturedAt` and `fullAt` go, and so does `durationS` in `data/battle_settings.dart`.
 - `battle_host`: the capture event fires on that contribution. The snapshot codec drops the timer.
-- `battle_protocol`: `CaptureView.capturedAt` goes. **This changes the wire format**: rebuild the hosts and the app together.
+- `battle_protocol`: `CaptureView.capturedAt` and the event's `AddedToCapture.capturedAt` go. **This changes the wire format**: `protocolVersion` goes to 2 (designer, 2026-12-12), so a host or app not rebuilt refuses the other with `Goodbye(unsupportedVersion)` instead of misreading it. Logs, write-ahead logs and stats written in version 1 no longer read. Rebuild the hosts and the app together.
 - `battle_client`: the `ModelView` text ("the relic is yours in N s") and `OrderPreCheck`.
 - App: `RelicPot` and its widget lose the countdown.
 - Runners: the trial and night war scripts drop `captureDuration`.
@@ -52,19 +56,19 @@ Each "Assumed" below is a guess to correct if wrong.
 - 257: *Deploying a stored unit costs it 10 AP, except the commander, who deploys for nothing.* It revises decision 110, in HQ-33.
 
 **Change.**
-- `data/battle.yaml`: `purchase.arrival_ap: 10`, read into the battle settings.
+- `data/battle.yaml`: `purchase.arrival_ap: 10`, read into the battle settings and validated on load.
 - `battle_host`: a bought unit's pool starts at that value, the test unit's (`testUnitId`) full.
 - `battle_rules`: `StorageRules.deploy` takes no AP from the commander (`isCommander`).
-- `battle_client` and the app: `OrderPreCheck` and the storage panel show no deploy cost for the commander.
+- `battle_client` and the app: `OrderPreCheck` charges the commander nothing; `StorageCubit` puts each unit's deploy cost in its state, and the storage panel shows it.
 - Tests: `ECO-07 a bought unit arrives with 10 AP`, `UNIT-44 a bought test unit arrives with all its AP`, `HQ-33 the commander deploys for no AP`.
 
 ## 5. Shots accepted with an empty magazine (to investigate)
 
 **Seen.** Battle 1, 02:38: blue soldiers shown with "rounds 0" had fire orders accepted, while 20 other shots were refused `empty_magazine`.
 
-**Likely cause.** `Armory.fire` refuses 0 rounds, so the host's state probably had rounds: the section's private view (`UnitPrivate.rounds`) is likely not sent again when a reload ends.
+**Known.** `Armory.fire` refuses 0 rounds (`battle_rules` `combat/weapons.dart`). A reload refills the magazine when it is ordered, not when it ends: only `busyUntil` waits. The update stream builds `UnitPrivate.rounds` from the state and sends a diff after each tick and each accepted order. So the host likely had rounds, and the model's "rounds 0" was older than an order in the same answer (a reload before the fire) or than the last update.
 
-**Work.** A `battle_host` test: fire down to 0, reload, wait for the reload to end, and read the section's update stream. If `rounds` stays 0, send the private view when a reload ends (`stream/section_views.dart`). If not, look at `ModelView`'s rounds instead.
+**Work.** A `battle_host` test: fire down to 0, reload, fire, and read the section's update stream after each order. If the stream shows the refill, look at when `ModelView` takes its snapshot and whether it applies the answer's own orders; if it does not, fix the stream (`stream/section_views.dart`).
 
 ## 6. Relics a team cannot reach (map check)
 
@@ -76,9 +80,10 @@ Each "Assumed" below is a guess to correct if wrong.
 
 The night's main limit: the models see no terrain, and the agent cuts a move in a straight line, so rivers and towns stopped them dead. There were 907 `no_path` refusals on saint_lo_1km and 1,114 on la_trinite, and the armies met only on the 500 m map.
 
-- **Moves along a real path.** Plan the move with the client's own `MovePreviewer` and `NavigationPathPlanner` (`pre_check/`, the app's path preview), on the built map and the delta layer. Cut it where the path's AP cost reaches the unit's AP, and send the `Move` with its path. This replaces the straight cut and its per-unit halving. It needs the built map in the runner, which reads it from `battle_map`.
+- **Moves along a real path.** Plan the move with the client's own `MovePreviewer` and `NavigationPathPlanner` (`pre_check/`, the app's path preview), on the built map and the delta layer. `MovePreviewer` refuses a path that costs more than the unit's AP, so the agent cuts the planned path where its AP cost reaches the unit's AP, and sends the `Move` with its path. This replaces the straight cut and its per-unit halving. It needs the built map in the runner, which reads it from `battle_map`.
 - **Relics it holds.** Send no capture order for a relic the team owns or whose pot is full: 149 `already_owned` refusals in battle 1 alone. Use `OrderPreCheck`, the same check as the app, and say in the view that the order was dropped.
-- **The first deploy waits for the commander.** Wait for the first snapshot that holds the section's commander before deploying. Today the first purchases are refused `commander_not_deployed` and the next round deploys again.
+- **The first deploy waits for the commander.** Wait for the first snapshot that holds the section's commander before deploying. Today the first purchases are refused `commander_not_deployed` and the next round deploys again. After issue 9 a player's AI never makes that first deployment (in person only), so this wait serves the game's bots.
+- Tests: a move cut where its path's AP runs out; no capture order for a relic the team owns or whose pot is full; no deployment before the commander is in the snapshot.
 
 ## 8. Images for the AI players: a top-down map
 
@@ -86,13 +91,15 @@ The night's main limit: the models see no terrain, and the agent cuts a move in 
 
 **Which models.** Of the local models, gemma4:12b, gemma4:26b, gemma4:31b and gemma3:27b accept images (Ollama `vision` capability); the others stay on text. `OllamaModel` (`adapters/ollama_model.dart`) adds the image to the message's `images` (base64); the `OrderModel` port takes an optional image.
 
-**The map**, drawn in pure Dart (`package:image`), with no GPU:
+**The map**, drawn in pure Dart (`package:image`, a new `battle_client` dependency), with no GPU:
 - the built map's terrain colours, water, roads and buildings, with height shading;
-- the section's fog, from `GroundSight` and the `FogTracker` logic the app uses;
+- the section's fog, from `GroundSight` and `FogTracker`. `FogTracker` lives in the app (`fog/model/fog_tracker.dart`) and imports the app's `FogModel` and `UnitBodies`: move the three into `battle_client` (`sight/`) with their tests first, and have the app import them from there;
 - own units with their short ids, seen enemies, relics with their owner and pot, and the HQs;
 - a grid labelled in metres, so the model reads coordinates off it.
 
 Two images for the large maps: the whole map, and a zoom around the section's units. Each image is saved and named in the AI-tuning log (`ModelOrderLog`). This also shows the models the terrain the text view lacks, the other half of issue 7.
+
+Tests: AI-03, the image shows no enemy the section does not see; a text-only model gets no image.
 
 ## 9. Decision 254: limits on players' AI
 
@@ -112,26 +119,29 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - The 24 hours slide: the count is over the last 24 hours, not per calendar day.
 - A first-person shot is aimed inside the HQ's hit box when its aim line, before dispersion, meets that box before anything else.
 
-**Specs and data.** `80-ai-and-automation.md`: AI-03 revised, then one rule each for the window, the quota, the in-person actions, the own section and the exemption. `data/battle.yaml`: an `ai_limits` block (`window_h: 24`, `base_orders: 200`, `orders_per_action: 2`).
+**Specs and data.** `80-ai-and-automation.md`: AI-03 revised, then AI-10 the window, AI-11 the quota, AI-12 the in-person actions (with an AI's shots and splash at the HQ), AI-13 the own section, and AI-14 the exemption. `data/battle.yaml`: an `ai_limits` block (`window_h: 24`, `base_orders: 200`, `orders_per_action: 2`).
 
-**Code.**
-- Joining a war already needs a signed-in session (`callerOf` in `battle_backend`, the `x-appwrite-user-id` header), which an API key cannot give. Add a test that names the rule.
-- An AI plays only its own section already: the key identifies the account (AI-04), and the host gives it that account's section. Add a test that names the rule.
-- Accounts: a table `bt_ai_usage`, one row per account: the time of the last personal action and hourly counts of personal actions and AI orders for the last 24 hours. Both hosts share it through Appwrite. A host keeps the counts in memory and writes them at most once a minute, so a few orders over the quota can pass between writes.
-- Exemption: an Appwrite label `btbot` on the team's bot accounts, read with the key when the AI connects. Server-managed sections give orders with origin `server` and are never checked.
-- `battle_host`: in the order chain, for origin `ai` and no `btbot` label, refuse:
+**Code, 9a (host and accounts).**
+- Joining a war already needs a signed-in session (`callerOf` in `battle_backend`, the `x-appwrite-user-id` header), which an API key cannot give. Test: `AI-12 joining a war refuses an API key`.
+- An AI plays only its own section already: the key identifies the account (AI-04), and the host gives it that account's section. Test: `AI-13 an API key plays only its account's section`.
+- Accounts: a table `bt_ai_usage` behind a host port, `AiUsageStore`, with a memory adapter and an Appwrite adapter that pass one contract suite, as `AccountCheck` does. One row per account and host: the time of the last personal action and hourly counts of personal actions and AI orders for the last 24 hours. A host sums the account's rows when the AI connects, keeps its own counts in memory and writes its row at most once a minute, so a few orders over the quota can pass between writes. One row per host means two hosts never overwrite each other's counts. Add the table to stack/02's Appwrite data. Assumed: when Appwrite cannot be reached, the host allows the orders and logs it.
+- Exemption: an Appwrite label `btbot` on the team's bot accounts. `AccountCheck.apiKey` returns the account and whether it has the label, read the way `Admins` reads `btadmin` (`battle_backend` `appwrite_rows.dart`), once per connection. Server-managed sections give orders with origin `server` and are never checked.
+- Runners: the trial and night war accounts get the `btbot` label.
+- `battle_host`: an `AiLimitCheck` in the order chain (`orders/order_chain.dart`). For origin `ai` and no `btbot` label, it refuses:
   - `player_away`, outside the window;
   - `ai_quota_spent`, when the quota is used up;
   - `in_person_only`, for the section's first deployment of the battle, or a shot at the enemy HQ: a `Fire` at it, a `FireAt` a position inside its hit box (decision 248), or a first-person shot aimed inside it.
-  - Splash at an HQ: see decision 258 below.
-- `battle_client`: `OrderPreCheck` knows the three refusals, so `ModelAgent` does not send them. `ModelView` tells the model what is left of its quota and which orders are its player's.
-- App: the three codes in the en and fr texts. The account screen shows the AI's state, for example "Your AI: 143 orders left, until tomorrow 18:40 unless you play".
-- Runners: the trial and night war accounts get the `btbot` label.
+  - Splash at an HQ: see decision 258 below (9c).
+- Tests: `AI-10 refuses an AI order outside the 24-hour window`, `AI-11 refuses an AI order once the quota is spent`, `AI-11 a personal action adds 2 orders`, `AI-12 refuses an AI's first deployment and its shot at the HQ`, `AI-14 a btbot account has no limits`, and the store's contract suite.
 
-**Decision 258** (designer, 2026-12-12): *Splash damages an HQ within its radius, as it damages units (COMBAT-55), except splash from an AI's shot (decision 254).* Today no splash reaches an HQ: the splash loop of `_fireAt` (`orders/command_handler.dart`) takes only units.
+**Code, 9b (client and app).**
+- `battle_client`: `OrderPreCheck` knows the three refusals, so `ModelAgent` does not send them. `ModelView` tells the model what is left of its quota and which orders are its player's. The quota reaches the client in the section's view: **a second wire change**.
+- App: the three codes in the en and fr texts. The app has no account screen: the settings page shows the AI's state, for example "Your AI: 143 orders left, until tomorrow 18:40 unless you play". An `AiUsageCubit` holds the orders left and the window's end in its state, from the account's `bt_ai_usage` rows (readable by their account) through a repository, and recomputes them on its own timer. The time is formatted for the locale.
+
+**Decision 258 (9c)** (designer, 2026-12-12): *Splash damages an HQ within its radius, as it damages units (COMBAT-55), except splash from an AI's shot (decision 254).* Today no splash reaches an HQ: the splash loop of `_fireAt` (`orders/command_handler.dart`) takes only units.
 - Assumed: the distance is from the landing point to the HQ's hit box (decision 248), and splash hurts any HQ in the radius, friend or foe, as COMBAT-55 does for units.
 - `battle_host`: `_fireAt` adds each HQ to the splash victims, with armour `hq`, unless the order's origin is `ai` from an account without the `btbot` label. The world's bombard is unchanged.
-- Tests: `COMBAT-55 splash damages an HQ in its radius` and `AI-xx an AI's splash spares the HQ`, with the rule's final ID.
+- Tests: `COMBAT-55 splash damages an HQ in its radius` and `AI-12 an AI's splash spares the HQ`.
 
 ## 10. Decision 255: ads from Google (AdMob, AdSense)
 
@@ -139,13 +149,14 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 
 **Code.**
 - The plugin is `google_mobile_ads` (AdMob). It runs on Android and iOS only.
-- App: an `ads` feature behind an `Ads` port: show a banner, show an interstitial, and show a rewarded ad that answers with its reward. It has an AdMob adapter on Android and iOS, an AdSense adapter on the web, a no-op adapter elsewhere, and a fake in the tests. No ad code reaches `battle_client` or the AI player.
-- Consent: players in France and the rest of the EEA must consent before ads are personalised. On mobile, the plugin's User Messaging Platform (`ConsentInformation`) asks for it at launch; on the web, AdSense's own consent message.
+- App: an `ads` feature behind an `Ads` port: show a banner, show an interstitial, and show a rewarded ad that answers with its reward. It has an AdMob adapter on Android and iOS, an AdSense adapter on the web, a no-op adapter elsewhere, and a fake in the tests. Each adapter comes in by conditional import, so neither plugin compiles where it cannot run. The app provides `Ads` with `RepositoryProvider`; a `BlocListener` on the battle log shows the interstitial when it opens. No ad code reaches `battle_client` or the AI player.
+- Tests: the banner on the battle screen, the interstitial when a battle log opens, the rewarded flow and its reward text in en and fr, all with the fake.
+- Consent: players in France and the rest of the EEA must consent before ads are personalised. On mobile, the plugin's User Messaging Platform (`ConsentInformation`) asks for it at launch, from `bootstrap`; on the web, AdSense's own consent message.
 - **Off mobile** (designer, 2026-12-12):
-  - Web: assumed AdSense, through `google_adsense` (Flutter's labs package, 0.1.2). Its ad unit widget (experimental) shows the banner, and H5 Games Ads (its `h5` library, Google's Ad Placement API) show the interstitial and the rewarded ads. H5 Games Ads is a closed beta: apply with an approved AdSense account and the game on a site the owner runs.
+  - Web: assumed AdSense, through `google_adsense` (Flutter's labs package, 0.1.2). Its ad unit widget (experimental) shows the banner, and H5 Games Ads (its `h5` library, Google's Ad Placement API) show the interstitial and the rewarded ads. H5 Games Ads is a closed beta: apply with an approved AdSense account and the game on a site the owner runs. Until it accepts the site, the web shows the banner only.
   - macOS, Windows and Linux: the builds go to players, with no ads for now. Google has no ad network there, and no Flutter package covers them; a revenue system for them is researched later (hawkbee1/gtd #607). Until then, a player on a computer keeps their AI running (decision 254) without seeing an ad.
 - Development shows Google's test ad units only. Real units go in at release, so the team's own devices never count impressions.
-- Stack: an Ads section in `stack/06-accounts-and-services.md`.
+- Stack: two new plugins are a stack change, so a new record, `stack/09-ads.md`, for the designer to confirm: the plugins, their licence check, and the test ad units.
 - Owner: create the AdMob account, the app's IDs (Android manifest, iOS `Info.plist`) and the ad units.
 
 ## 11. The next automated war: one section per model on each side
@@ -162,12 +173,13 @@ Two images for the large maps: the whole map, and a zoom around the section's un
 - **Memory.** qwen3:235b needs 142 GB, gpt-oss:120b 65 GB, and deepseek-r1:70b 42.5 GB. Before the war, check that the Ollama machine loads each one. A model that cannot load sits out, logged as `model_error`, as in the night war.
 - **Base models.** starcoder2:3b and qwen2.5-coder:1.5b-base are not tuned to chat, so they will likely send nothing usable. They still play.
 
-**Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 9). It runs after issue 7, so the war tests the better agent.
+**Runner** (`bin/war.dart` in the soul trials). The model list comes from Ollama's `/api/tags`, minus the embedding models. Each team has one section per model, and a section keeps its model for the whole war. The accounts are `bt-ai-<model>-blue` and `bt-ai-<model>-red`, with the `btbot` label (issue 9a). It runs after issues 6 (mesnil_au_grain's relics reachable), 7 (the better agent) and 9a (the label), on rebuilt hosts.
 
 **Map and length** (designer, 2026-12-12). One battle on mesnil_au_grain, with no time limit: it lasts until a team wins (RELIC-14: only one HQ left, or all 5 relics held for 2 hours: the war's settings set `victory.hold_s` to 7200). The game's bots have none of decision 254's limits, so they fire at HQs. The runner stops when the host ends the battle; if neither team wins, it runs until stopped by hand.
 
 ## Before it runs live
 
-- Issues 1 to 4: decision 251 changes the wire format (`CaptureView`). Rebuild both hosts (8081, 8083) and the app together.
-- Issue 9: a new Appwrite table (`bt_ai_usage`) pushed from `backend/appwrite.config.json`, and the `btbot` label on the bot accounts.
+- Issues 1 to 4: decision 251 changes the wire format (`CaptureView`, protocol version 2). End the battles running on the hosts first: their write-ahead logs are version 1. Rebuild both hosts (8081, 8083) and the app together. Battle logs from before no longer open.
+- Issue 9a: a new Appwrite table (`bt_ai_usage`) pushed from `backend/appwrite.config.json`, and the `btbot` label on the bot accounts.
+- Issue 9b: the quota in the section's view changes the wire format again: protocol version 3, the same steps.
 - Push the submodules before the hawkbee pin.
