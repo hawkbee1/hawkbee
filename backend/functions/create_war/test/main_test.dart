@@ -1,12 +1,15 @@
+import 'dart:convert';
+
 import 'package:battle_backend/battle_backend.dart';
 import 'package:create_war/main.dart' as function;
 import 'package:dart_appwrite/dart_appwrite.dart';
 import 'package:test/test.dart';
 
 class _Request {
-  new(this.bodyJson, this.headers);
+  new(Object? body, this.headers)
+    : bodyText = body == null ? '' : jsonEncode(body);
 
-  final Object? bodyJson;
+  final String bodyText;
   final Map<String, String> headers;
 }
 

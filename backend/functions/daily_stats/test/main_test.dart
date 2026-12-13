@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:battle_backend/battle_backend.dart';
 import 'package:battle_rules/battle_rules.dart';
 import 'package:daily_stats/main.dart' as function;
@@ -10,9 +12,9 @@ import 'package:test/test.dart';
 import 'helpers.dart';
 
 class _Request {
-  new(this.bodyJson);
+  new(Object? body) : bodyText = body == null ? '' : jsonEncode(body);
 
-  final Object? bodyJson;
+  final String bodyText;
   final headers = <String, String>{'x-appwrite-key': 'key'};
 }
 
