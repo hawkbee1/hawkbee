@@ -144,3 +144,73 @@
 ## Before it runs live
 - Rebuild both hosts (8081, 8083) and the app; deploy the functions the backend PR names.
 - The owner runs a battle on the phone with about 30 units on screen and says whether it stays smooth.
+
+## Session log
+**Built** (branch `bt/m7-26-toon-soldier` in hawkbee, `battle_team` and `battle_host`):
+- **Plan:** decision 259 in `00-overview.md`; Q-SOC-20 rewritten to 2026-12-14 (only the jeep and the scout keep the army's look; on foot is `movement_class: foot`, every other type is the shared vehicle); Q-UNIT-33 records the assumption that the commander's eyes are at 2.7 m; `units.yaml` version 17, the commander's `hit_box_m` 0.9 × 0.9 × 2.7. `poc/streamed-world.md`: a toon soldier budget, a `toon_soldier` row in "Models at hand", the model table, the rigged recipe in step 2 and the animated near units in step 4.
+- **Sources:** `assets_src/3d_models/toon_soldier/Character_Soldier.gltf` with its `license.txt`. The kit's page (https://quaternius.com/packs/toonshootergamekit.html) says CC0, "free to use in personal and commercial projects". `SOURCES.md` has the new row, and the army rows are narrowed to the scout and the jeep.
+- **`tool/models`:**
+  - `character.mjs`, the rigged recipe: `keepOnly`, `keepAttributes`, `poseAt` (cubic splines included), `buildNear`, `buildFar`.
+  - `recipes.mjs`: the no-texture recipe and `simplifyTo`, moved out of `lighten.mjs` so that `character.mjs` reuses them for the far model.
+  - `common.mjs`: `HAND_BONE`, `weaponNodes`, `riggedTriangles`.
+  - `inspect.mjs`: the `soldier_rigged` budget.
+  - `build.sh`: writes `toon_soldier_near.glb` and `toon_soldier_far.glb`, and no longer builds `infantry_*` or the armies' commander, soldier, engineer and mortar (those files are deleted; their sources stay).
+  - `test/character.test.mjs`: 26 tests pass in `npm test`.
+- **App, pure and tested:**
+  - `unit_armies.dart`: `armyUnitTypes` is `{jeep, scout}`, `drawnAs` is gone, and the new `DrawnModel` (`ArmyModel`, `SoldierModel`, `VehicleModel`) and `modelOf(team, unitType, onFoot:)` choose the model.
+  - `soldier_look.dart`: `soldierWeaponModels`, `weaponModelOf`, `SoldierClip`, `soldierClipOf`, `animatesAt`.
+  - `UnitBodies.isOnFoot` and `drawScaleOf` (the type's hit-box height over the soldier's).
+  - `Glide.isMovingAt`.
+- **App, GPU** (`coverage:ignore-file`):
+  - `animated_soldiers.dart`: `NearUnitDrawing`, the Strategy, and `AnimatedSoldiers`, a clone per near unit on foot. Each team has one copy of `Character_Main` at full strength. Only the slot's weapon is visible. Clips switch by `stop` + weight 0 and weight 1 + `play`: a stopped clip still counts in flutter_scene's blend at its time 0, so stopping it alone would blend.
+  - `UnitInstances.place` takes the model, the level, the scale, `moving`, `weapon` and `insideEye`. It hands near units on foot to the Strategy and instances everything else.
+  - `counts` gains `animated`.
+  - `SceneBattleWorld` takes `UnitBodies` and computes each unit's level once per frame. Its `_Unit` keeps the weapon of every `show`. `unitCounts` is new.
+  - `unit_model.dart`: `soldierKind`, `SoldierTemplate`, and `UnitModels.of(DrawnModel)`. The near clone is fitted by the far model's box, which is baked in the same frame.
+- **`battle_host`:** the five "COMBAT-38 the final blow of a commander" tests aimed level, which flew over the soldier once the commander's eyes were at 2.7 m. They now aim from his eyes at the middle of the soldier (heights read from the plan's data). Seeds and outcomes are unchanged.
+
+**Deviations:**
+- `battle_backend` has no change: `melos run backend:vendor` writes the vendored copies into hawkbee's `backend/functions/*/vendor/plan_data`, so that is where the vendored data is committed. Deploy the six functions whose `plan_data` changed: `bt_battle_log`, `bt_create_battle`, `bt_create_war`, `bt_daily_stats`, `bt_end_battle`, `bt_guild_requests`.
+- `vehicleUnitTypes` is deleted rather than re-commented: `modelOf` decides by the movement class, so nothing read it any more.
+- The near clone takes its size from the far model's box (a skinned model reports no bounds). `frontYaw` is 0: the left foot is on +X and the hand holds the weapon forward on +Z, and the running soldier faces the way he runs on the screenshot.
+- `FakeWorld` keeps the units it was shown (`shown`), for the decision 237 test of the weapon and the move.
+
+**Tests:**
+- Rule tests: Q-SOC-20 (`unit_armies_test.dart`); M7.26 weapons, clips and `animatesAt` (`soldier_look_test.dart`); decision 259 (`unit_bodies_test.dart`); decisions 235 and 259, the commander seeing from 2.7 m over a 2 m ridge that stops a soldier's line (`fog_tracker_test.dart`); decision 237, an enemy out of sight shows neither its weapon nor its move (`battle_view_fog_test.dart`); `Glide.isMovingAt` (`glide_test.dart`).
+- Shared packages on the new data:
+  - `battle_rules`: 671 tests pass.
+  - `battle_client`: 321 pass, including `decision 183 a mortar does not fly: it is not aimed`.
+  - `battle_host`: 532 pass, including `COMBAT-14 decision 183 a first-person shot flies to the first hit volume on its path` and the `decision 248 a first-person shot` group (it leaves from the eyes; the HQ is hit only within its building as drawn; an object that blocks sight stands 10 m tall; a unit reaches 15 m around).
+- Changed because they relied on the commander's 1.8 m: the five COMBAT-38 final-blow tests of `battle_host`.
+- The vendored functions' tests pass: create_battle 4, create_war 4, end_battle 3, battle_log 3, daily_stats 15, guild_requests 3.
+- A running battle's snapshot still reads: it stores each unit's type id, and the hit box comes from the data when it is read.
+
+**Numbers:**
+- Models: near 2,992 triangles drawn per unit (from 7,269; body, head, pads and the largest weapon), 29 parts in all, about 14 drawn per unit with its weapon, 546 KB. Far: 147 triangles, 1.41 × 2.15 model units against the T-pose's 2.73 × 2.22, 11 KB.
+- Performance, from a throwaway entry (`tool/m726/demo_main.dart`, not committed): the real `BattlePage` over an in-memory host, a profile web build, Chromium on SwiftShader under Xvfb, 1,400 × 900. Thirty units on foot, 15 running. Frame times from `requestAnimationFrame`:
+
+  | View | Counts | Mean | Median | p95 |
+  |---|---|---|---|---|
+  | From 700 m, every unit far | far 30 | 106.4 ms | 133.4 ms | 183.4 ms |
+  | Zoomed in from above | animated 30 | 117.1 ms | 166.6 ms | 216.7 ms |
+  | First person, from the commander | animated 29 | 146.0 ms | 233.2 ms | 283.2 ms |
+
+  This is past both budgets (33 ms from above, 16.6 ms in first person), but the container has no GPU: SwiftShader renders on the CPU, and the scene with no near unit already takes 106 ms. The 30 animated units add about 11 ms on the mean from above. These numbers do not tell whether the feature fits on a device: the owner's phone check decides (see "Before it runs live").
+
+**Pictures** (web build, the throwaway entry above; the teams are `team-1` and `team-2`, blue and yellow):
+
+| A blue commander (AK), a blue soldier (SMG), a yellow soldier (rocket launcher) | Close |
+|---|---|
+| ![soldiers](../screenshots/m7-26-soldiers-en.png) | ![close](../screenshots/m7-26-soldiers-close.png) |
+
+| A blue soldier running with his AK, three frames 250 ms apart | | |
+|---|---|---|
+| ![run 0](../screenshots/m7-26-run-0.png) | ![run 1](../screenshots/m7-26-run-1.png) | ![run 2](../screenshots/m7-26-run-2.png) |
+
+| Thirty units on foot from above | First person, the yellow team running |
+|---|---|
+| ![thirty](../screenshots/m7-26-thirty.png) | ![first person](../screenshots/m7-26-first-person.png) |
+
+**Noticed, not changed:**
+- `teamColor` knows only `team-1` to `team-5`. The playtest's `blue` and `red` both come out grey, so a playtest battle shows no team colour on its soldiers.
+- `lib/main.dart` is the scaffold's hello-world and keeps two analyzer infos (a deprecated Material import, a constructor type name). Every other file is clean.
