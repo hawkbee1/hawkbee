@@ -155,17 +155,18 @@
   - `common.mjs`: `HAND_BONE`, `weaponNodes`, `riggedTriangles`.
   - `inspect.mjs`: the `soldier_rigged` budget.
   - `build.sh`: writes `toon_soldier_near.glb` and `toon_soldier_far.glb`, and no longer builds `infantry_*` or the armies' commander, soldier, engineer and mortar (those files are deleted; their sources stay).
-  - `test/character.test.mjs`: 26 tests pass in `npm test`.
+  - `test/character.test.mjs`: 27 tests pass in `npm test`.
 - **App, pure and tested:**
   - `unit_armies.dart`: `armyUnitTypes` is `{jeep, scout}`, `drawnAs` is gone, and the new `DrawnModel` (`ArmyModel`, `SoldierModel`, `VehicleModel`) and `modelOf(team, unitType, onFoot:)` choose the model.
-  - `soldier_look.dart`: `soldierWeaponModels`, `weaponModelOf`, `SoldierClip`, `soldierClipOf`, `animatesAt`.
-  - `UnitBodies.isOnFoot` and `drawScaleOf` (the type's hit-box height over the soldier's).
+  - `soldier_look.dart`: `soldierTeamMaterial`, `soldierWeaponModels`, `weaponModelOf`, `SoldierClip`, `soldierClipOf`, `animatesAt`.
+  - `near_drawing.dart`: `NearUnitDrawing` (the Strategy's interface) and `drawingOf`, the hand-over between an instance and the near drawing, so that no unit is drawn twice or skipped.
+  - `UnitBodies.isOnFoot` and `drawScaleOf` (a unit on foot's hit-box height over the soldier's; 1 for every other type, whose model is fitted to its own size).
   - `Glide.isMovingAt`.
 - **App, GPU** (`coverage:ignore-file`):
-  - `animated_soldiers.dart`: `NearUnitDrawing`, the Strategy, and `AnimatedSoldiers`, a clone per near unit on foot. Each team has one copy of `Character_Main` at full strength. Only the slot's weapon is visible. Clips switch by `stop` + weight 0 and weight 1 + `play`: a stopped clip still counts in flutter_scene's blend at its time 0, so stopping it alone would blend.
-  - `UnitInstances.place` takes the model, the level, the scale, `moving`, `weapon` and `insideEye`. It hands near units on foot to the Strategy and instances everything else.
+  - `animated_soldiers.dart`: `AnimatedSoldiers`, the Strategy, a clone per near unit on foot. Each team has one copy of `Character_Main` at full strength. Only the slot's weapon is visible. Clips switch by `stop` + weight 0 and weight 1 + `play`: a stopped clip still counts in flutter_scene's blend at its time 0, so stopping it alone would blend.
+  - `UnitInstances.place` takes the model, the level, the scale, `moving`, `weapon` and `insideEye`. Through `drawingOf`, it hands near units on foot to the Strategy and instances everything else.
   - `counts` gains `animated`.
-  - `SceneBattleWorld` takes `UnitBodies` and computes each unit's level once per frame. Its `_Unit` keeps the weapon of every `show`. `unitCounts` is new.
+  - `SceneBattleWorld` takes `UnitBodies`, owns `nearM` and computes each unit's level once per frame. Its `_Unit` keeps the weapon of every `show`. `unitCounts` is new.
   - `unit_model.dart`: `soldierKind`, `SoldierTemplate`, and `UnitModels.of(DrawnModel)`. The near clone is fitted by the far model's box, which is baked in the same frame.
 - **`battle_host`:** the five "COMBAT-38 the final blow of a commander" tests aimed level, which flew over the soldier once the commander's eyes were at 2.7 m. They now aim from his eyes at the middle of the soldier (heights read from the plan's data). Seeds and outcomes are unchanged.
 
@@ -176,7 +177,7 @@
 - `FakeWorld` keeps the units it was shown (`shown`), for the decision 237 test of the weapon and the move.
 
 **Tests:**
-- Rule tests: Q-SOC-20 (`unit_armies_test.dart`); M7.26 weapons, clips and `animatesAt` (`soldier_look_test.dart`); decision 259 (`unit_bodies_test.dart`); decisions 235 and 259, the commander seeing from 2.7 m over a 2 m ridge that stops a soldier's line (`fog_tracker_test.dart`); decision 237, an enemy out of sight shows neither its weapon nor its move (`battle_view_fog_test.dart`); `Glide.isMovingAt` (`glide_test.dart`).
+- Rule tests: Q-SOC-20 (`unit_armies_test.dart`); M7.26 weapons, clips and `animatesAt` (`soldier_look_test.dart`); the hand-over (`near_drawing_test.dart`); the model's clip, weapon and material names against `toon_soldier_near.glb` (`soldier_model_asset_test.dart`); decision 259 (`unit_bodies_test.dart`); decisions 235 and 259, the commander seeing from 2.7 m over a 2 m ridge that stops a soldier's line (`fog_tracker_test.dart`); decision 237, an enemy out of sight shows neither its weapon nor its move (`battle_view_fog_test.dart`); `Glide.isMovingAt` (`glide_test.dart`).
 - Shared packages on the new data:
   - `battle_rules`: 671 tests pass.
   - `battle_client`: 321 pass, including `decision 183 a mortar does not fly: it is not aimed`.
@@ -184,6 +185,15 @@
 - Changed because they relied on the commander's 1.8 m: the five COMBAT-38 final-blow tests of `battle_host`.
 - The vendored functions' tests pass: create_battle 4, create_war 4, end_battle 3, battle_log 3, daily_stats 15, guild_requests 3.
 - A running battle's snapshot still reads: it stores each unit's type id, and the hit box comes from the data when it is read.
+
+**Review** (six agents; report in hawkbee `docs/reviews/review.md`, not committed):
+- Fixed: a Critical bug, `drawScaleOf` scaling every type (the tank drew 8.1 m long). Also fixed: the hand-over moved out of the GPU file into `drawingOf`; the GLB name test; the stale CC-BY soldier text of the POC; the test-style findings (matchers, one case per test, groups); batch names from `DrawnModel.name` (`runtimeType` is minified on the web); `nearM` on the world; one budget check in `build.sh`.
+- Deferred:
+  - the run plays even when the platform asks for reduced motion (WCAG 2.3.3, AAA): the run shows game state, and a change is outside the issue;
+  - the soldier's 1.8 m in `soldierKind` and the army fallback of `UnitModels.of` stay in the coverage-ignored loader;
+  - no host test named for decision 259 beyond the five re-aimed ones;
+  - the kit's glTF keeps its embedded buffer, as downloaded.
+- App suite after the review: 1,077 tests pass, 100 % line coverage.
 
 **Numbers:**
 - Models: near 2,992 triangles drawn per unit (from 7,269; body, head, pads and the largest weapon), 29 parts in all, about 14 drawn per unit with its weapon, 546 KB. Far: 147 triangles, 1.41 × 2.15 model units against the T-pose's 2.73 × 2.22, 11 KB.
