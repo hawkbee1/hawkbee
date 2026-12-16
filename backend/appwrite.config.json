@@ -136,6 +136,27 @@
             "path": "functions/guild_requests"
         },
         {
+            "$id": "bt_names",
+            "name": "bt_names",
+            "enabled": true,
+            "logging": true,
+            "runtime": "dart-3.13",
+            "execute": [
+                "users"
+            ],
+            "scopes": [
+                "rows.read",
+                "rows.write"
+            ],
+            "events": [],
+            "schedule": "",
+            "timeout": 15,
+            "entrypoint": "lib/main.dart",
+            "commands": "dart pub get",
+            "ignore": ".dart_tool\ntest",
+            "path": "functions/names"
+        },
+        {
             "$id": "bt_battle_log",
             "name": "bt_battle_log",
             "enabled": true,
@@ -560,6 +581,17 @@
                     "key": "kept",
                     "type": "mediumtext",
                     "required": true
+                },
+                {
+                    "key": "name",
+                    "type": "varchar",
+                    "required": false,
+                    "size": 64
+                },
+                {
+                    "key": "unit_names",
+                    "type": "text",
+                    "required": false
                 }
             ],
             "indexes": [

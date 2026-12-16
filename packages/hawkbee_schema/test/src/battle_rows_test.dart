@@ -192,6 +192,74 @@ void main() {
       expect(ApiKeyRow.fromData(stored(key.toData())).toData(), key.toData());
     });
 
+    test('UNIT-45, UNIT-46: a section reads back its names', () {
+      const section = SectionRow(
+        id: 's-1',
+        warId: 'w-1',
+        accountId: 'acc-1',
+        kept: kept,
+        name: 'Blue One',
+        unitNames: {'cmd-1': 'Big Joe'},
+      );
+      final again = SectionRow.fromData('s-1', stored(section.toData()));
+
+      expect(again.toData(), equals(section.toData()));
+      expect(again.shownName, equals('Blue One'));
+      expect(again.unitName('cmd-1'), equals('Big Joe'));
+      expect(again.unitName('sol-1'), equals(drawnUnitName('sol-1')));
+    });
+
+    test('UNIT-45, UNIT-46: a section with no name given shows drawn ones', () {
+      const section = SectionRow(
+        id: 's-1',
+        warId: 'w-1',
+        accountId: 'acc-1',
+        kept: kept,
+      );
+
+      expect(section.toData()['name'], isNull);
+      expect(section.toData()['unit_names'], isNull);
+      expect(section.shownName, equals(drawnSectionName('s-1')));
+      expect(section.unitName('cmd-1'), equals(drawnUnitName('cmd-1')));
+    });
+
+    test('a section row written before the names reads', () {
+      final old = stored(
+        const SectionRow(
+          id: 's-1',
+          warId: 'w-1',
+          accountId: 'acc-1',
+          kept: kept,
+        ).toData(),
+      )..removeWhere((key, _) => key == 'name' || key == 'unit_names');
+      final section = SectionRow.fromData('s-1', old);
+
+      expect(section.name, isNull);
+      expect(section.unitNames, isEmpty);
+    });
+
+    test('a section changes its names and keeps them', () {
+      const section = SectionRow(
+        id: 's-1',
+        warId: 'w-1',
+        accountId: 'acc-1',
+        kept: kept,
+        name: 'Blue One',
+        unitNames: {'cmd-1': 'Big Joe'},
+      );
+
+      expect(section.copyWith(kept: kept).name, equals('Blue One'));
+      expect(
+        section.copyWith(kept: kept).unitNames,
+        equals({'cmd-1': 'Big Joe'}),
+      );
+      expect(section.copyWith(name: () => null).name, isNull);
+      expect(
+        section.copyWith(unitNames: const {}).toData()['unit_names'],
+        isNull,
+      );
+    });
+
     test('a host reads back what it writes, in UTC', () {
       final host = HostRow(
         address: 'http://host-saint-lo:8080',
@@ -246,6 +314,8 @@ void main() {
         () => WarRow.fromData('w', {...war, 'sections': '{"a": 1}'}),
         () => BattleRow.fromData('b', {...battle, 'status': 'lost'}),
         () => BattleRow.fromData('b', {...battle, 'teams': '{"t": [1]}'}),
+        () => SectionRow.fromData('s', {...section, 'name': 3}),
+        () => SectionRow.fromData('s', {...section, 'unit_names': '{"u": 1}'}),
         () => SectionRow.fromData('s', {
           ...section,
           'kept': '{"money": 1, "xp": 0, "weapons": [2], "units": []}',
