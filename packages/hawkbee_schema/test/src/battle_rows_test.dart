@@ -204,12 +204,11 @@ void main() {
       final again = SectionRow.fromData('s-1', stored(section.toData()));
 
       expect(again.toData(), equals(section.toData()));
-      expect(again.shownName, equals('Blue One'));
-      expect(again.unitName('cmd-1'), equals('Big Joe'));
-      expect(again.unitName('sol-1'), equals(drawnUnitName('sol-1')));
+      expect(again.name, equals('Blue One'));
+      expect(again.unitNames, equals({'cmd-1': 'Big Joe'}));
     });
 
-    test('UNIT-45, UNIT-46: a section with no name given shows drawn ones', () {
+    test('UNIT-45, UNIT-46: a section with no name given writes none', () {
       const section = SectionRow(
         id: 's-1',
         warId: 'w-1',
@@ -219,8 +218,6 @@ void main() {
 
       expect(section.toData()['name'], isNull);
       expect(section.toData()['unit_names'], isNull);
-      expect(section.shownName, equals(drawnSectionName('s-1')));
-      expect(section.unitName('cmd-1'), equals(drawnUnitName('cmd-1')));
     });
 
     test('a section row written before the names reads', () {

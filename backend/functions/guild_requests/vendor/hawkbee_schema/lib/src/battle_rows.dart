@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:hawkbee_schema/src/names.dart';
-
 /// The data of a row, as Appwrite tables hold it: lists and maps are JSON
 /// text columns.
 typedef RowData = Map<String, Object?>;
@@ -453,13 +451,6 @@ final class SectionRow {
   /// The names its player gave its units, by unit ID; a unit not listed
   /// has its drawn name.
   final Map<String, String> unitNames;
-
-  /// Its name: the one given, or the one drawn (decision 261).
-  String get shownName => name ?? drawnSectionName(id);
-
-  /// The name of its unit [unitId]: the one given, or the one drawn
-  /// (decision 260).
-  String unitName(String unitId) => unitNames[unitId] ?? drawnUnitName(unitId);
 
   /// This section with the values given; [guildId] and [name] give the new
   /// value, null for none.

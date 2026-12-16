@@ -1,3 +1,9 @@
+/// Unit and section names (decisions 260, 261; UNIT-45, UNIT-46): what a
+/// player may give, and the names drawn for the rest. The bounds below
+/// limit what a player types and what a section's row holds, they are no
+/// game number, so they live here rather than in the plan's data.
+library;
+
 import 'dart:convert';
 
 /// The longest name a player gives a unit or a section, once trimmed
@@ -8,21 +14,41 @@ const maxNameLength = 24;
 /// ID and `-commander`, 42 characters.
 const maxUnitIdLength = 64;
 
+/// The most units a section names: past them, a new name is refused, so
+/// a section's row stays small (every player of the battle reads it).
+const maxUnitNames = 200;
+
 /// [name] trimmed, null for an empty one (the drawn name comes back), or
 /// throws a [FormatException] for a name longer than [maxNameLength] once
-/// trimmed or holding a control character (Q-UNIT-34).
+/// trimmed, or holding a control or a format character (Q-UNIT-34): a
+/// bidirectional override or a zero-width mark would reorder or hide the
+/// text every player reads.
 String? checkedName(String name) {
   final trimmed = name.trim();
   if (trimmed.length > maxNameLength) {
     throw const FormatException('name too long');
   }
-  if (trimmed.runes.any(_isControl)) {
-    throw const FormatException('control character in name');
+  if (trimmed.runes.any(_isHidden)) {
+    throw const FormatException('control or format character in name');
   }
   return trimmed.isEmpty ? null : trimmed;
 }
 
-bool _isControl(int rune) => rune < 0x20 || (rune >= 0x7f && rune < 0xa0);
+/// Whether [rune] is a control character (Cc) or one of the format
+/// characters (Cf) that change how text shows: the soft hyphen, the Arabic
+/// letter mark, the zero-width marks and joiners, the bidirectional
+/// embeddings, overrides and isolates, the invisible operators, the
+/// byte-order mark and the interlinear annotations.
+bool _isHidden(int rune) =>
+    rune < 0x20 ||
+    (rune >= 0x7f && rune < 0xa0) ||
+    rune == 0xad ||
+    rune == 0x61c ||
+    (rune >= 0x200b && rune <= 0x200f) ||
+    (rune >= 0x202a && rune <= 0x202e) ||
+    (rune >= 0x2060 && rune <= 0x206f) ||
+    rune == 0xfeff ||
+    (rune >= 0xfff9 && rune <= 0xfffb);
 
 /// The FNV-1a 32-bit hash of [text]'s UTF-8 bytes: the same on the VM and
 /// on the web (`String.hashCode` is not). Each step stays under 2^53, so

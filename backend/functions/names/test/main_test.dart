@@ -38,7 +38,7 @@ Execution _as(String caller, Object? body) =>
     Execution(caller: caller, body: body, client: Client());
 
 void main() {
-  group('names function', () {
+  group('respond', () {
     late MemoryRows rows;
     late Names names;
 
@@ -83,22 +83,47 @@ void main() {
       expect(cleared['unitNames'], isEmpty);
     });
 
-    test('answers 400 to a body with no section', () async {
+    test('refuses a body with no section', () {
       expect(
         () => function.respond(_as('p-1', {'name': 'Joe'}), names),
         throwsA(isA<Refused>().having((r) => r.code, 'code', 'no_sectionId')),
       );
+    });
+  });
+
+  group('main', () {
+    test('answers 400 to a body with no section', () async {
       final context = _Context({'name': 'Joe'}, caller: 'p-1');
+
       await function.main(context);
+
       expect(context.res.status, equals(400));
+      expect(context.res.body, equals({'error': 'no_sectionId'}));
+    });
+
+    test('answers 400 to a unit ID that is not a text', () async {
+      final context = _Context({
+        'sectionId': 's-1',
+        'unitId': 3,
+        'name': 'Joe',
+      }, caller: 'p-1');
+
+      await function.main(context);
+
+      expect(context.res.status, equals(400));
+      expect(context.res.body, equals({'error': 'bad_unitId'}));
     });
 
     test('answers 401 to nobody', () async {
       final context = _Context({'sectionId': 's-1', 'name': 'Joe'});
+
       await function.main(context);
+
       expect(context.res.status, equals(401));
     });
+  });
 
+  group('appwriteNames', () {
     test('runs on the tables of its project', () {
       expect(function.appwriteNames(Client()).rows, isA<AppwriteRows>());
     });

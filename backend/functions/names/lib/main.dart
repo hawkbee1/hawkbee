@@ -12,7 +12,7 @@ Future<Json> respond(Execution execution, Names names) async {
     caller: caller,
     sectionId: textOf(body, 'sectionId'),
     name: textOf(body, 'name'),
-    unitId: body is Map<String, Object?> ? body['unitId'] as String? : null,
+    unitId: optionalTextOf(body, 'unitId'),
   );
   return {'name': section.name, 'unitNames': section.unitNames};
 }
