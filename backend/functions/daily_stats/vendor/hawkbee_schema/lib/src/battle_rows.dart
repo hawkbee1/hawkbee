@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:hawkbee_schema/src/names.dart';
+
 /// The data of a row, as Appwrite tables hold it: lists and maps are JSON
 /// text columns.
 typedef RowData = Map<String, Object?>;
@@ -395,8 +397,9 @@ final class BattleResult {
 }
 
 /// {@template section_row}
-/// A section of a war: its player, its guild and what it keeps from battle
-/// to battle (SOC-18, UNIT-30).
+/// A section of a war: its player, its guild, what it keeps from battle
+/// to battle (SOC-18, UNIT-30), and the names its player gave it and its
+/// units (decisions 260, 261).
 /// {@endtemplate}
 final class SectionRow {
   /// {@macro section_row}
@@ -406,18 +409,28 @@ final class SectionRow {
     required this.accountId,
     required this.kept,
     this.guildId,
+    this.name,
+    this.unitNames = const {},
   });
 
-  /// The section [data] holds, with its row ID [id].
+  /// The section [data] holds, with its row ID [id]. A row written before
+  /// the names has neither column: no name given.
   ///
   /// Throws a [FormatException] for data that is not a section's.
-  factory fromData(String id, RowData data) => SectionRow(
-    id: id,
-    warId: _as<String>(data, 'war_id'),
-    accountId: _as<String>(data, 'account_id'),
-    guildId: _as<String?>(data, 'guild_id'),
-    kept: KeptSection.fromJson(_map<Object?>(_json(data, 'kept'), 'kept')),
-  );
+  factory fromData(String id, RowData data) {
+    final unitNames = _as<String?>(data, 'unit_names');
+    return SectionRow(
+      id: id,
+      warId: _as<String>(data, 'war_id'),
+      accountId: _as<String>(data, 'account_id'),
+      guildId: _as<String?>(data, 'guild_id'),
+      kept: KeptSection.fromJson(_map<Object?>(_json(data, 'kept'), 'kept')),
+      name: _as<String?>(data, 'name'),
+      unitNames: unitNames == null
+          ? const {}
+          : _map<String>(jsonDecode(unitNames), 'unit_names'),
+    );
+  }
 
   /// The section.
   final String id;
@@ -434,15 +447,36 @@ final class SectionRow {
   /// What it keeps.
   final KeptSection kept;
 
-  /// This section with [kept] and [guildId].
-  SectionRow copyWith({KeptSection? kept, String? Function()? guildId}) =>
-      SectionRow(
-        id: id,
-        warId: warId,
-        accountId: accountId,
-        kept: kept ?? this.kept,
-        guildId: guildId == null ? this.guildId : guildId(),
-      );
+  /// The name its player gave it; null for the drawn one.
+  final String? name;
+
+  /// The names its player gave its units, by unit ID; a unit not listed
+  /// has its drawn name.
+  final Map<String, String> unitNames;
+
+  /// Its name: the one given, or the one drawn (decision 261).
+  String get shownName => name ?? drawnSectionName(id);
+
+  /// The name of its unit [unitId]: the one given, or the one drawn
+  /// (decision 260).
+  String unitName(String unitId) => unitNames[unitId] ?? drawnUnitName(unitId);
+
+  /// This section with the values given; [guildId] and [name] give the new
+  /// value, null for none.
+  SectionRow copyWith({
+    KeptSection? kept,
+    String? Function()? guildId,
+    String? Function()? name,
+    Map<String, String>? unitNames,
+  }) => SectionRow(
+    id: id,
+    warId: warId,
+    accountId: accountId,
+    kept: kept ?? this.kept,
+    guildId: guildId == null ? this.guildId : guildId(),
+    name: name == null ? this.name : name(),
+    unitNames: unitNames ?? this.unitNames,
+  );
 
   /// The row's data.
   RowData toData() => {
@@ -450,6 +484,8 @@ final class SectionRow {
     'account_id': accountId,
     'guild_id': guildId,
     'kept': jsonEncode(kept.toJson()),
+    'name': name,
+    'unit_names': unitNames.isEmpty ? null : jsonEncode(unitNames),
   };
 }
 

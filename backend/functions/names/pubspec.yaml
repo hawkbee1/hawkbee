@@ -1,0 +1,19 @@
+name: names
+description: A player names his section and its units (decisions 260, 261).
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  # Vendored copies of packages/, refreshed by `melos run backend:vendor`.
+  battle_backend:
+    path: vendor/battle_backend
+  dart_appwrite: ^31.1.0
+  hawkbee_schema:
+    path: vendor/hawkbee_schema
+
+dev_dependencies:
+  test: ^1.31.0
+  very_good_analysis: ^11.0.0

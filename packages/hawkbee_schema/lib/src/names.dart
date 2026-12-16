@@ -4,8 +4,9 @@ import 'dart:convert';
 /// (Q-UNIT-34).
 const maxNameLength = 24;
 
-/// The longest unit ID a name is given to.
-const maxUnitIdLength = 36;
+/// The longest unit ID a name is given to: a commander's is his section's
+/// ID and `-commander`, 42 characters.
+const maxUnitIdLength = 64;
 
 /// [name] trimmed, null for an empty one (the drawn name comes back), or
 /// throws a [FormatException] for a name longer than [maxNameLength] once
