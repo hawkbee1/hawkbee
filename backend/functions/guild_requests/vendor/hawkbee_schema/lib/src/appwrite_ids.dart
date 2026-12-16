@@ -63,6 +63,9 @@ abstract final class AppwriteIds {
   /// Creates wars and lets players join them (SOC-16, SOC-30).
   static const createWarFunctionId = 'bt_create_war';
 
+  /// Names a section and its units (decisions 260, 261).
+  static const namesFunctionId = 'bt_names';
+
   /// Plans and starts battles (SOC-16, SOC-20).
   static const createBattleFunctionId = 'bt_create_battle';
 

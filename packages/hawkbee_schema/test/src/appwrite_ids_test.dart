@@ -67,6 +67,7 @@ void main() {
           AppwriteIds.guildRequestsFunctionId,
           AppwriteIds.apiKeysFunctionId,
           AppwriteIds.battleHostFunctionId,
+          AppwriteIds.namesFunctionId,
         ]),
       );
     });
