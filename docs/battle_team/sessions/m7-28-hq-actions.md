@@ -27,10 +27,10 @@
 **Validation:** as above, in both packages.
 
 ### Phase 3: client
-**Status:** Not started
-**Scope:** pre-checks, repository calls and the model agent's view for both orders.
+**Status:** Done
+**Scope:** the held view applies `HqHealed`. No pre-check and no repository method: the client has none for `MoveHq` or `Heal` either (the cubit sends through `_order`), so the app picks the targets and the host refuses.
 **Files touched:** `packages/battle_client/lib/src/**`, tests.
-**Acceptance criteria:** an order the pre-check expects refused is not sent (the notice says why); `hqHeal` and `transferHq` go through the real repository, codec and `FakeHost`.
+**Acceptance criteria:** a held view fed an `HqHealed` sets the healed unit's HP like a `UnitHealed`.
 **Validation:** as above.
 
 ### Phase 4: app
