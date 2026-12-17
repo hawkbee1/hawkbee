@@ -1,0 +1,150 @@
+# Session M7.30: The HQ is a unit; units are built by composition
+
+**Specification:** M7 Issue 30 (`apps/battle_team/plan/milestones/m7-client.md`), decision 265, stack decision 7 as amended on 2026-12-17 (section "Units: composition, not inheritance"), Q-HQ-19, Q-HQ-20. Read HQ-01 to HQ-52 (`plan/specs/50-hq.md`), decisions 139, 177, 236, 237, 240, 262 to 264, MAP-49, and the M7.28 and M7.29 session logs first.
+**Packages:** `battle_rules`, `battle_protocol`, `battle_host`, `battle_client`, `battle_stats` (only if it reads the HQ's events), `apps/battle_team` (plan, data, app) · **Branch:** `bt/m7-30-hq-is-a-unit` · **Commits:** local, one per phase, no push, no PR.
+**Skills:** `vgv-ai-flutter-plugin:bloc`, `vgv-ai-flutter-plugin:testing`, `vgv-ai-flutter-plugin:internationalization`, `vgv-ai-flutter-plugin:green-gate`, `flutter_scene-idioms`.
+
+## Why
+The HQ ran on a model of its own at every layer:
+- the host: `HqState` inside `TeamState`, with its own move, heal, fog watch and stream lists;
+- the wire: `HqView` without `movingUntil`, sent in `hqs` and `hqsGone`;
+- the client: `hqArrivals`, a side channel for the HQ's move;
+- the app: `hqs`, `hqAp`, `ownHqId`, `hqOf`, and its own drawing and glide;
+- the IDs: `'hq-'` decoded in 17 places.
+
+Each feature of units was built a second time for the HQ, and the copies drifted. `_placeMark` looks only in the units, so the selected HQ has no ring. A sign-in during the HQ's move forgets the move. The HQ glides in a straight line, and the target ring stays at its goal.
+
+The owner's report, "the HQ does not move", is the HQ-14 speed: 5 m per hour, so a 20 m move is drawn over 4 hours. That value is confirmed (decision 265). Decision 236 puts a moving unit at its goal for sight and deploying, which is why the fog opens there at once. That rule applies to every unit, and this session keeps it.
+
+## Design
+The rule of stack decision 7: one unit class, a type made of components, and inheritance only for sealed variants of one concept. Each difference between units is one of three things:
+- **a value**, which goes in the data (`units.yaml`);
+- **a new kind of ability**, which is a component;
+- **a closed set of behaviours**, which is sealed variants inside a component.
+
+`UnitState` and `UnitType` never get subclasses.
+
+### Rules: `UnitType` as a set of components
+`UnitType` stays the Type Object (one per entry of `units.yaml`, shared, derived per unit by `Evolution.evolve`). Its loose fields and `UnitRole` become typed, optional components. A component is present when the unit has the ability.
+
+| Component | Values | Units |
+|---|---|---|
+| `movement` | profile (movement class or `push`), `apPerM`, `speedMps`, flying, sail; `blocked`: sealed `StopsBefore` (decision 240) or `EndsOrder` (HQ-12); `fallCrushes` (HQ-48) | every unit |
+| `weapons` | default, allowed; absent when unarmed | all but the radio, the camp and the HQ |
+| `heal` | HP, AP, `rangeM`, `earnsMoney` | medic, camp, HQ, test unit |
+| `build`, `repair` | structures | engineer, test unit |
+| `observe` | bonus, duration, AP, can move | scout, test unit |
+| `relay`, `reports` | range | radio, scout |
+| `carry` | capacity, heaviest unit | truck, boat |
+| `aura` | radius | commander |
+| `owner` | sealed `OwnSection`, `GuildChief`, `TeamManager` | `OwnSection` by default; camp; HQ |
+| `storagePlace` | whose: the guild's, or the sections without a guild | camp, HQ |
+| `life` | resurrects, leads its section, deploys free, for sale, storable, carried, healed and repaired, in the cap, placed at the team's start, eliminates its team | every unit |
+
+- Rules ask for the component, never for `category` or the type ID. Where `units.yaml` has no key for a value (the commander's "leads its section"), the loader derives it from the category, in the loader only.
+- The `actions` list stays the data's way of saying which actions a unit has, and the loader builds the action components from it and from `role`.
+- The data keeps its shape. The only new keys are the HQ's (below) and those a derived value cannot cover.
+- `HqSettings`, `moveHq`, `healFromHq` and `Mover.hq` go. `Mover.unit(type)` reads the movement component (the `push` profile for the HQ). The HQ's move and heal are the unit's move and heal with its components: a unit in the path ends the order (HQ-12); a fall over an edge crushes the units where it lands (HQ-48); its heal earns no money; it has no XP (Q-HQ-17).
+- The `hq` entry of `units.yaml` takes the values and components of Q-HQ-19 (assumed shape, which the loader may adjust):
+
+```yaml
+  hq:                             # the team's HQ (decision 265; HQ-01 to HQ-52)
+    category: hq
+    base_power: 0                 # no section's (Q-HQ-19)
+    owner: team_manager           # the team's; its manager orders it (HQ-05, HQ-07, HQ-09, HQ-51)
+    placed_at_start: true         # at the team's starting point (HQ-01); destroyed, its team is out (HQ-18)
+    storage_place: sections_without_guild   # HQ-03
+    counts_in_section_cap: false
+    storable: false
+    movement_class: push          # moves on its own (decision 177)
+    blocked_by_unit: ends_order   # HQ-12
+    armor_type: hq
+    hit_box_m: { width: 10, length: 10, height: 12 }   # decisions 183, 248
+    base: { weight: 0, hp: 200, ap_max: 30, ap_per_m: 0.2, attack: 0, defense: 0, move_speed: 0.0013889, vision_range: 30 }   # move_speed: 5 m per hour (HQ-14)
+    weapons: { default: null, allowed: [] }   # no HQ weapons (HQ-17)
+    actions: [heal]
+    role: { heal: 20, heal_ap: 10, heal_range_m: 20, transportable: false, healable: false }   # never healed or repaired (decision 139)
+```
+
+The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host constant until now) becomes `heal_range_m` on the medic, the camp and the test unit, with the same value. HQ-14, HQ-22, HQ-50 and HQ-52 point to `units.yaml` `hq`.
+
+### Host: the HQ in the units
+- **State and IDs.** `BattleState.units` holds each team's HQ, a `UnitState` placed at the team's starting point at setup (HQ-01). `TeamState` keeps only the manager, the holder and `eliminated`. A unit's owner becomes sealed: `SectionOwner(sectionId)` or `TeamOwner(team)`. The team's manager orders a team-owned unit. The compiler lists every place that assumed a section. The HQ's ID stays `hq-<team>`, made in one function and never parsed.
+- **Orders.** `Move` and `Heal` serve every unit. The right-to-act check (Chain of Responsibility) asks the owner. `TransferHq` and `DelegateHq` stay, as the team manager's orders. One move and one heal remain, with their variants from the components.
+- **Fog** (`FogOfWar`). The HQ is an observer like a unit: its range from its type, its eyes at its hit-box height. A team-owned unit's sight goes to every section of its team (decision 264) through the code that already sends a reporter's sight to the team. Every section of its team always knows it (MAP-49). `_hqs`, `_hqWatches`, `_hqSeenBy`, `_checkHq` and `_hqKeyOf` go.
+- **Stream and views.** The HQ goes in `appeared`, `moved` (with `movingUntil`), `gone` and `ownUnits`. Its private state goes to every section of its team, and to no enemy (decision 237).
+- **The rest through the unit.** Targets, damage, hit boxes, rewards (HQ-04), elimination (HQ-18 to HQ-20, from `life`), storage places (HQ-03, HQ-27: the unit with `storagePlace` for the section), relics and crushes.
+- **Snapshot.** The format's version goes up by one (Q-HQ-20).
+
+### Protocol
+- `UnitView.sectionId` becomes nullable: null for a team-owned unit.
+- `HqView`, `SectionView.hqs`, `TickUpdate.hqs`, `hqsGone`, `MoveHq`, `HqHeal` and `HqHealed` go. The HQ's heal is `UnitHealed`.
+- `protocolVersion` becomes 3. The samples are regenerated, and the host's streams re-recorded (`battle_host/tool/record_streams.dart`).
+
+### Client
+- **`HeldView`.** No `_hqs` and no `_hqArrivals`: the HQ is among `units`, and its `movingUntil` comes as any unit's. The team's HQ is found by its components (team-owned, placed at the start), not by its ID.
+- **Pre-checks.** The pre-check and `MovePreviewer` check the HQ's move and heal through the unit's code; `previewHq` goes.
+- **`ModelAgent` and `model_view`** read the HQ as a unit.
+
+### App
+- **State.** `BattleState` loses `hqs`, `hqArrivals`, `hqAp`, `ownHqId`, `hqOf` and `selectedHq`. `positionOf`, `apOf` and `typeOf` read the units. The player may order a unit of his section, and the HQ when he manages it (`managesHq`).
+- **Drawing.** `SceneBattleWorld` draws the HQ through `_units`: its model by type is the HQ building, with its team ring and flag. It glides along its route (`UnitRoutes`, the `push` mover). The selection ring and the target ring are sized to its hit box. The separate `_hqs`, `_hqGlides` and `_place` for HQs go.
+- **Cards and actions.** The card and the action bar come from the unit's components: Move and Heal from the components, plus Hand over for the team's manager. `HqCard` stays as the card of a team-owned unit.
+- **Fog.** `FogTracker` counts the HQ as one of the units whose private state the section holds: no HQ key.
+- **Names.** The HQ shows as the HQ, with no drawn name (Q-HQ-19).
+
+## Implementation Phases
+
+### Phase 1: data and rules
+**Status:** Done
+**Scope:** the components on `UnitType`; the `hq` type in `units.yaml`, and the `hq` block removed from `battle.yaml`; `heal_range_m` on the medic, the camp and the test unit; `HqSettings`, `moveHq`, `healFromHq` and `Mover.hq` folded into the unit's code; category and type-ID checks moved into the loader; the specs' pointers (HQ-14, HQ-22, HQ-50, HQ-52) and Q-HQ-19.
+**Files touched:** `apps/battle_team/plan/data/units.yaml`, `battle.yaml`, `plan/specs/50-hq.md`; `packages/battle_rules/lib/**`, tests.
+**Acceptance criteria:** the rules' tests of HQ-10 to HQ-14, HQ-48 and HQ-50 pass on the `hq` type with its values unchanged (a 20 m move on flat grass costs 4 AP and takes 4 h); validation refuses an `hq` type with a weapon, and two types placed at the start; no `category ==` and no type ID outside `lib/src/data/`.
+**Validation:** `dart analyze --fatal-infos`, `dart format`, tests with 100 % line coverage, `optimization: false` (VGV MCP `test` tool). The packages after this one build again in their own phase.
+
+### Phase 2: protocol
+**Status:** todo
+**Scope:** nullable `UnitView.sectionId`; the HQ's messages, orders and event removed; protocol 3; codecs and samples.
+**Files touched:** `packages/battle_protocol/lib/**`, samples, tests.
+**Acceptance criteria:** JSON and binary round trips of a team-owned `UnitView`; a protocol-2 message is refused as an unsupported version.
+**Validation:** as above.
+
+### Phase 3: host
+**Status:** todo
+**Scope:** the HQ in `BattleState.units`; the sealed owner; one move and one heal; the fog and the stream without HQ paths; the snapshot version; the streams re-recorded.
+**Files touched:** `packages/battle_host/lib/**`, `tool/record_streams.dart` output, tests.
+**Acceptance criteria:**
+- Every HQ test of the host passes, rewritten on the unit's orders: the manager's move and heal; another player's order refused; a unit in the path ends the move; the fall crushes; the transfer and the delegation; HQ-07 at a log-in; HQ-18 to HQ-20; the storage place.
+- Every section of the team sees 30 m around the HQ and gets its HP and AP, and the enemy gets neither (decision 237).
+- A moving HQ is sent in `moved` with its `movingUntil`.
+- A snapshot of the previous version is refused.
+**Validation:** as above.
+
+### Phase 4: client
+**Status:** todo
+**Scope:** `HeldView`, the pre-check and the preview with the HQ as a unit; `ModelAgent` and `model_view`.
+**Files touched:** `packages/battle_client/lib/**`, `packages/battle_host/test/**/client_fog_test.dart`, tests.
+**Acceptance criteria:**
+- The client's ground in sight equals the host's with the HQ as a unit.
+- The HQ's move preview prices the path as the host does and refuses beyond its AP.
+- A view built after a sign-in during an HQ move holds its `movingUntil`.
+**Validation:** as above.
+
+### Phase 5: app
+**Status:** todo
+**Scope:** the HQ among the units in `BattleState`, the world, the cards, the action bar and the fog; the HQ-only state and drawing removed; English and French.
+**Files touched:** `apps/battle_team/lib/**`, `lib/l10n/arb/*.arb` and the generated files, tests.
+**Acceptance criteria:**
+- Issue 30's app criteria: the selection ring on the HQ at its size, the glide along its path, the target ring on the moving HQ.
+- Widgets read state, never cubit getters (`ui-data-from-state`).
+- Decision 237: an enemy HQ shows no card and no AP.
+- Labelled for screen readers; French strings.
+**Validation:** as above, plus the app's tests.
+
+### Phase 6: backend and docs
+**Status:** todo
+**Scope:** regenerate `backend/functions/*/vendor/` (`dart run tool/vendor_packages.dart`); this session's log; the `docs/battle_team/README.md` row.
+**Acceptance criteria:** the log says what to end, rebuild and redeploy before live: the running battles (Q-HQ-20), the hosts, the app, and the functions that vendor `battle_rules`. It also says what the phone check covers.
+**Validation:** a clean `git status`.
+
+## Log
