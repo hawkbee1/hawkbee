@@ -27,7 +27,7 @@
 **Validation:** as above.
 
 ### Phase 3: app
-**Status:** Todo
+**Status:** Done
 **Scope:** the HQ as a selection, its card, its bar, the unit → action → place flow for its orders; the HQ glides to its goal (`SceneBattleWorld`, `Glide`); the fog tracker fed with the HQ; the M7.28 row buttons and armed toggles removed; English and French.
 **Files touched:** `apps/battle_team/lib/battle/**`, `lib/fog/**`, `lib/l10n/arb/*.arb` and generated files, tests.
 **Acceptance criteria:** Issue 29's app criteria; a moving HQ is drawn gliding until its `movingUntil`; widgets read state, never cubit getters (`ui-data-from-state`); a test for decision 237 (an enemy HQ is not selectable and shows no card; what the HQ does not see does not show); labelled for screen readers; French strings.
