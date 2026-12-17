@@ -20,7 +20,7 @@
 **Validation:** `dart analyze --fatal-infos`, `dart format`, tests with 100 % line coverage, `optimization: false`.
 
 ### Phase 2: client
-**Status:** Todo
+**Status:** Done
 **Scope:** the ground fog counts the HQ for the section that manages it; the HQ's move preview.
 **Files touched:** `packages/battle_client/lib/src/**` (ground sight, move preview), `packages/battle_host/test/**/client_fog_test.dart`, tests.
 **Acceptance criteria:** the client's ground in sight equals the host's with the HQ as a source; a section that does not manage the HQ gets no ground from it; the HQ's move preview prices the path as the host does (`hq.ap_per_m`, `push`) and refuses beyond the HQ's AP.
