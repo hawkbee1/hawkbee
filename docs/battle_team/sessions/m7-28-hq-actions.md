@@ -6,7 +6,7 @@
 
 ## Design
 - **Orders.** `HqHeal(targetId)` and `TransferHq(sectionId)` are new, appended to the v2 wire list (the format's frozen samples forbid changing `DelegateHq`). `TransferHq` is the same delegation as `DelegateHq(accountId)` (`HqManager.delegate`, `ManagerChanged`, HQ-07), addressed to a section of the same team (HQ-51), which the app uses; `DelegateHq` stays for agents that know an account. `MoveHq` is unchanged (decision 177).
-- **Heal.** Instant, paid from the HQ's own pool (`hq.heal_ap`), restores `hq.heal` HP to a unit of the HQ's team within `hq.heal_range_m` of the HQ, never the HQ (decision 139). Same refusals as a unit's heal (unknown target, too far, no AP). It earns the manager's section 5 w€ like a medic's (Q-HQ-17). Event: `UnitHealed` with the HQ's ID as `unitId`.
+- **Heal.** Instant, paid from the HQ's own pool (`hq.heal_ap`), restores `hq.heal` HP to a unit of the HQ's team within `hq.heal_range_m` of the HQ, never the HQ (decision 139). Same refusals as a unit's heal (unknown target, too far, no AP). It earns no money and no XP (the HQ is no unit, Q-HQ-17). Event: `HqHealed(team, targetId, hp)`, appended to the v2 event list (a `UnitHealed` with an HQ ID would break the stats tally and the log, which name a unit).
 - **Settings.** `HqSettings` (`battle_rules`) gains `heal`, `healAp`, `healRangeM`, read from `hq:` in `data/battle.yaml`.
 - **App.** Selecting the HQ (tap on it in the world, or its row in the side panel) selects it like a unit when the player manages it; the action bar then offers Move, Heal (pick a unit of the team in range) and Transfer (pick a section of the team). Another player's section, or an enemy HQ, shows no action.
 
@@ -14,13 +14,13 @@
 
 ### Phase 1: protocol
 **Status:** Done
-**Scope:** `HqHeal` and `TransferHq` in `battle_protocol` (orders, wire codec, samples, frozen fixtures appended).
+**Scope:** `HqHeal`, `TransferHq` and the event `HqHealed` in `battle_protocol` (orders, events, wire codec, samples, frozen fixtures appended).
 **Files touched:** `packages/battle_protocol/lib/src/orders.dart`, `codec/wire.dart`, `test/**`.
 **Acceptance criteria:** both orders round-trip through the codec; the protocol version moves if the package versions the wire; the committed v2 samples are unchanged.
 **Validation:** `dart analyze --fatal-infos`, `dart format`, tests with 100 % line coverage, `optimization: false`.
 
 ### Phase 2: rules and host
-**Status:** Not started
+**Status:** Done
 **Scope:** `hq.heal`, `heal_ap`, `heal_range_m` in `HqSettings`; the host handles `HqHeal` and `TransferHq`.
 **Files touched:** `packages/battle_rules/lib/src/**` (HQ settings), `packages/battle_host/lib/src/orders/command_handler.dart`, `order_chain.dart`, `section_orders.dart`, `refusal.dart`, their tests and `test/helpers/scripted_battle.dart`.
 **Acceptance criteria:** HQ-50 (heals a friend in range from the HQ's pool, event, money; refuses an enemy, the HQ, out of range, no AP, a section that is not the manager's); HQ-51 (the manager transfers to another section of the team and the player of that section becomes the manager; refuses an enemy section, an unknown section, itself, a non-manager); HQ-07 still holds after a transfer.
