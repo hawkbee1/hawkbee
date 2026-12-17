@@ -1,0 +1,48 @@
+# Session M7.28: The HQ is selected like a unit
+
+**Specification:** decision 262, HQ-09, HQ-50, HQ-51, Q-HQ-17 (`apps/battle_team/plan/specs/`), `hq` in `plan/data/battle.yaml`. Read HQ-05 to HQ-14 and decision 177 first.
+**Packages:** `battle_protocol`, `battle_rules`, `battle_host`, `battle_client`, `apps/battle_team` · **Branch:** `bt/m7-27-names` (stacked) · **Commits:** local, one per phase, no push, no PR.
+**Skills:** `vgv-ai-flutter-plugin:bloc`, `vgv-ai-flutter-plugin:testing`, `vgv-ai-flutter-plugin:internationalization`, `vgv-ai-flutter-plugin:green-gate`.
+
+## Design
+- **Orders.** `HqHeal(targetId)` and `TransferHq(sectionId)` are new, appended to the v2 wire list (the format's frozen samples forbid changing `DelegateHq`). `TransferHq` is the same delegation as `DelegateHq(accountId)` (`HqManager.delegate`, `ManagerChanged`, HQ-07), addressed to a section of the same team (HQ-51), which the app uses; `DelegateHq` stays for agents that know an account. `MoveHq` is unchanged (decision 177).
+- **Heal.** Instant, paid from the HQ's own pool (`hq.heal_ap`), restores `hq.heal` HP to a unit of the HQ's team within `hq.heal_range_m` of the HQ, never the HQ (decision 139). Same refusals as a unit's heal (unknown target, too far, no AP). It earns the manager's section 5 w€ like a medic's (Q-HQ-17). Event: `UnitHealed` with the HQ's ID as `unitId`.
+- **Settings.** `HqSettings` (`battle_rules`) gains `heal`, `healAp`, `healRangeM`, read from `hq:` in `data/battle.yaml`.
+- **App.** Selecting the HQ (tap on it in the world, or its row in the side panel) selects it like a unit when the player manages it; the action bar then offers Move, Heal (pick a unit of the team in range) and Transfer (pick a section of the team). Another player's section, or an enemy HQ, shows no action.
+
+## Implementation Phases
+
+### Phase 1: protocol
+**Status:** Done
+**Scope:** `HqHeal` and `TransferHq` in `battle_protocol` (orders, wire codec, samples, frozen fixtures appended).
+**Files touched:** `packages/battle_protocol/lib/src/orders.dart`, `codec/wire.dart`, `test/**`.
+**Acceptance criteria:** both orders round-trip through the codec; the protocol version moves if the package versions the wire; the committed v2 samples are unchanged.
+**Validation:** `dart analyze --fatal-infos`, `dart format`, tests with 100 % line coverage, `optimization: false`.
+
+### Phase 2: rules and host
+**Status:** Not started
+**Scope:** `hq.heal`, `heal_ap`, `heal_range_m` in `HqSettings`; the host handles `HqHeal` and `TransferHq`.
+**Files touched:** `packages/battle_rules/lib/src/**` (HQ settings), `packages/battle_host/lib/src/orders/command_handler.dart`, `order_chain.dart`, `section_orders.dart`, `refusal.dart`, their tests and `test/helpers/scripted_battle.dart`.
+**Acceptance criteria:** HQ-50 (heals a friend in range from the HQ's pool, event, money; refuses an enemy, the HQ, out of range, no AP, a section that is not the manager's); HQ-51 (the manager transfers to another section of the team and the player of that section becomes the manager; refuses an enemy section, an unknown section, itself, a non-manager); HQ-07 still holds after a transfer.
+**Validation:** as above, in both packages.
+
+### Phase 3: client
+**Status:** Not started
+**Scope:** pre-checks, repository calls and the model agent's view for both orders.
+**Files touched:** `packages/battle_client/lib/src/**`, tests.
+**Acceptance criteria:** an order the pre-check expects refused is not sent (the notice says why); `hqHeal` and `transferHq` go through the real repository, codec and `FakeHost`.
+**Validation:** as above.
+
+### Phase 4: app
+**Status:** Not started
+**Scope:** the HQ selectable like a unit with its action bar, English and French.
+**Files touched:** `apps/battle_team/lib/battle/**`, `lib/l10n/arb/*.arb` and generated files, tests.
+**Acceptance criteria:** the manager's player selects the HQ and sees Move, Heal, Transfer; Heal lists the team's units in range; Transfer lists the team's other sections; no other player sees them; widgets read state, never cubit getters (`ui-data-from-state`); labelled for screen readers; French strings.
+**Validation:** as above, plus the app's tests.
+
+### Phase 5: docs
+**Status:** Not started
+**Scope:** this session's log, `docs/battle_team/README.md` row, milestone line.
+**Files touched:** `docs/battle_team/`, `apps/battle_team/plan/milestones/m7-client.md`.
+**Acceptance criteria:** the log names the wire change (rebuild the hosts) and what the phone check should cover.
+**Validation:** none beyond a clean `git status`.
