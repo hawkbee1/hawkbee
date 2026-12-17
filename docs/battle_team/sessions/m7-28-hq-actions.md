@@ -22,7 +22,7 @@
 ### Phase 2: rules and host
 **Status:** Done
 **Scope:** `hq.heal`, `heal_ap`, `heal_range_m` in `HqSettings`; the host handles `HqHeal` and `TransferHq`.
-**Files touched:** `packages/battle_rules/lib/src/**` (HQ settings), `packages/battle_host/lib/src/orders/command_handler.dart`, `order_chain.dart`, `section_orders.dart`, `refusal.dart`, their tests and `test/helpers/scripted_battle.dart`.
+**Files touched:** `packages/battle_rules/lib/src/**` (HQ settings), `packages/battle_host/lib/src/orders/command_handler.dart`, `order_chain.dart`, `section_orders.dart`, `src/core/battle_state.dart`, `src/stream/update_stream.dart`, their tests and `test/helpers/view_holder.dart`.
 **Acceptance criteria:** HQ-50 (heals a friend in range from the HQ's pool, event, money; refuses an enemy, the HQ, out of range, no AP, a section that is not the manager's); HQ-51 (the manager transfers to another section of the team and the player of that section becomes the manager; refuses an enemy section, an unknown section, itself, a non-manager); HQ-07 still holds after a transfer.
 **Validation:** as above, in both packages.
 
@@ -43,7 +43,7 @@
 ### Phase 5: docs
 **Status:** Done
 **Scope:** this session's log, `docs/battle_team/README.md` row, milestone line.
-**Files touched:** `docs/battle_team/`, `apps/battle_team/plan/milestones/m7-client.md`.
+**Files touched:** `docs/battle_team/`, `backend/functions/*/vendor/` (regenerated).
 **Acceptance criteria:** the log names the wire change (rebuild the hosts) and what the phone check should cover.
 **Validation:** none beyond a clean `git status`.
 
@@ -53,6 +53,5 @@
 - **Host:** `HqHeal` is the manager's order (the order chain's right check, like `MoveHq`); it pays the HQ's own pool, needs a unit of the team on the HQ's surface within the range, earns nothing. `TransferHq` is `delegate` with the account of the named section; a section of another team or an unknown one answers `not_in_team`.
 - **App:** the HQ row of the Units tab shows the manager Move, Heal and Hand over. Heal arms the next tap on a unit; Hand over lists the other sections of the team that the section sees (an ally's unit has to be in sight, Q-HQ-17), by name. The two new refusals `not_in_team` and `not_manager` have their strings.
 - **Backend:** the copies under `backend/functions/*/vendor/` are regenerated (`dart run tool/vendor_packages.dart`); `create_battle` analyzes and passes. Nothing was deployed: the functions on the dev Appwrite hold the old copies until the next deploy.
-- **Numbers:** `battle_protocol` 824 tests, `battle_rules` 688, `battle_host` 539, `battle_client` 321, the app 1,177; every package at 100 % line coverage, `optimization: false`.
 
 **Before it runs live:** rebuild the hosts and the app, and redeploy the functions that vendor `battle_rules` (their plan data gained `hq.heal`). Phone check: as the manager, Heal then tap a hurt unit near the HQ; Hand over to an ally section and see the role change on both phones.
