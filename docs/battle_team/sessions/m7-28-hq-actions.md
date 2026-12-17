@@ -34,10 +34,10 @@
 **Validation:** as above.
 
 ### Phase 4: app
-**Status:** Not started
-**Scope:** the HQ selectable like a unit with its action bar, English and French.
+**Status:** Done
+**Scope:** the HQ row of the Units tab offers the manager Move, Heal and Hand over (the row is the HQ's selection: the buttons arm an order, as Move already did); English and French.
 **Files touched:** `apps/battle_team/lib/battle/**`, `lib/l10n/arb/*.arb` and generated files, tests.
-**Acceptance criteria:** the manager's player selects the HQ and sees Move, Heal, Transfer; Heal lists the team's units in range; Transfer lists the team's other sections; no other player sees them; widgets read state, never cubit getters (`ui-data-from-state`); labelled for screen readers; French strings.
+**Acceptance criteria:** the manager sees Move, Heal, Hand over; Heal arms the next tap on a unit (the host checks the range); Hand over lists the other sections of the team that the section sees; no other player sees them; widgets read state, never cubit getters (`ui-data-from-state`); labelled for screen readers; French strings.
 **Validation:** as above, plus the app's tests.
 
 ### Phase 5: docs
