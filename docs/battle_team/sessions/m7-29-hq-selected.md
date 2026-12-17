@@ -34,7 +34,18 @@
 **Validation:** as above, plus the app's tests.
 
 ### Phase 4: docs
-**Status:** Todo
+**Status:** Done
 **Scope:** this session's log, `docs/battle_team/README.md` row, regenerate `backend/functions/*/vendor/` (`dart run tool/vendor_packages.dart`).
 **Acceptance criteria:** the log says what to rebuild (hosts, app, functions that vendor `battle_rules`) and what the phone check should cover.
 **Validation:** a clean `git status`.
+
+## Log
+- **Wire:** unchanged. The host's fog changed (the HQ sees), so the hosts must be rebuilt before live; an old host keeps the HQ blind.
+- **Data:** `hq.sight_m` 30 in `plan/data/battle.yaml` (decision 263). `battle_rules` reads it (`HqSettings.sightM`, above 0).
+- **Host:** `FogOfWar` watches each team's HQ as an observer of its manager's section, under its HQ ID: `hq.sight_m`, eyes at `hq.hit_box_m` height, weather and terrain as for a unit, never a target (others see it as an HQ), never in the section's unit set. No manager, no watch; an eliminated HQ sees nothing. A delegation or a transfer moves its sight at the next sync (Q-HQ-18, assumed).
+- **Client:** `MovePreviewer.previewHq` prices the HQ's path with `Mover.hq` (`push` profile, `hq.ap_per_m`, `hq.speed_m_per_h`). `OrderPreCheck` holds `HqSettings` and checks the HQ's heal (`hqHeal`: friend, `hq.heal_range_m`, `hq.heal_ap`; new refusals `target_not_friendly`, `too_far`, the host's codes). `HeldView.hqArrivals` keeps the arrival of each HQ move the section saw start (`MoveStarted` of `hq-<team>`); like the recalls, a move begun before a sign-in is not known.
+- **App:** the own HQ is a selection (`BattleState.ownHqId`, `selectedHq`): a tap on it in the world or on its row. `HqCard` shows its HP, AP and whether the player manages it; the bar (`ActionBar.ofHq`) gives the manager Move, Heal (off without `hq.heal_ap`) and Hand over (new `UnitAction.transfer`, icon `swap_horiz`); another player sees the card and no bar; an enemy HQ is never selected. Move then a place previews the path and cost (`PendingMove` under the HQ ID) and Confirm sends `MoveHq` with the path; Heal then a unit prepares `HqHeal` (`PendingAction`), Confirm sends it; Hand over opens the sections' dialog. The M7.28 row buttons, armed toggles and their strings are gone. The fog lights what the HQ sees while the section manages it. The world draws a moving HQ gliding straight to its goal by its arrival (`Glide`), not set there at once.
+- **Deviations:** the card cannot name the manager's section: the client knows only the manager's account, so it says "You manage the HQ" or "Another player of your team manages the HQ". The HQ glides straight, not along the previewed path. A client that signs in while the HQ moves draws it at its goal.
+- **Backend:** the copies under `backend/functions/*/vendor/` are regenerated (`dart run tool/vendor_packages.dart`). Nothing was deployed.
+
+**Before it runs live:** rebuild the hosts and the app, and redeploy the functions that vendor `battle_rules`. Phone check: as the manager, tap the HQ, see its card and the three icons; Move then a place, see the path and cost, Confirm, and watch the HQ glide (at 5 m/h it takes hours: `hq.speed_m_per_h` is a placeholder); Heal a hurt unit near it; Hand over to an ally and see the bar move to their phone; check an enemy 25 m from the HQ, with no unit near it, shows.
