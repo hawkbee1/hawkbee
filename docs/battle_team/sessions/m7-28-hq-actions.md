@@ -41,8 +41,18 @@
 **Validation:** as above, plus the app's tests.
 
 ### Phase 5: docs
-**Status:** Not started
+**Status:** Done
 **Scope:** this session's log, `docs/battle_team/README.md` row, milestone line.
 **Files touched:** `docs/battle_team/`, `apps/battle_team/plan/milestones/m7-client.md`.
 **Acceptance criteria:** the log names the wire change (rebuild the hosts) and what the phone check should cover.
 **Validation:** none beyond a clean `git status`.
+
+## Log
+- **Wire:** `TransferHq` and `HqHeal` (orders) and `HqHealed` (event) are appended to the v2 lists; the committed v2 samples are unchanged. The hosts must be rebuilt before live: an old host refuses the new orders as unknown.
+- **Data:** `hq.heal` 20, `heal_ap` 10, `heal_range_m` 20 in `plan/data/battle.yaml`, placeholders (Q-HQ-17). `battle_rules` reads them (`HqSettings`), `healFromHq` is the rule.
+- **Host:** `HqHeal` is the manager's order (the order chain's right check, like `MoveHq`); it pays the HQ's own pool, needs a unit of the team on the HQ's surface within the range, earns nothing. `TransferHq` is `delegate` with the account of the named section; a section of another team or an unknown one answers `not_in_team`.
+- **App:** the HQ row of the Units tab shows the manager Move, Heal and Hand over. Heal arms the next tap on a unit; Hand over lists the other sections of the team that the section sees (an ally's unit has to be in sight, Q-HQ-17), by name. The two new refusals `not_in_team` and `not_manager` have their strings.
+- **Backend:** the copies under `backend/functions/*/vendor/` are regenerated (`dart run tool/vendor_packages.dart`); `create_battle` analyzes and passes. Nothing was deployed: the functions on the dev Appwrite hold the old copies until the next deploy.
+- **Numbers:** `battle_protocol` 824 tests, `battle_rules` 688, `battle_host` 539, `battle_client` 321, the app 1,177; every package at 100 % line coverage, `optimization: false`.
+
+**Before it runs live:** rebuild the hosts and the app, and redeploy the functions that vendor `battle_rules` (their plan data gained `hq.heal`). Phone check: as the manager, Heal then tap a hurt unit near the HQ; Hand over to an ally section and see the role change on both phones.

@@ -127,6 +127,7 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.25](sessions/m7-25-arrival-ap.md) | A unit's AP when it comes onto the field | `battle_team` (plan, app), `battle_rules`, `battle_host`, `battle_client`, `battle_backend` | M7.24 | done locally, not pushed |
 | [M7.26](sessions/m7-26-toon-soldier.md) | The toon soldier: team colour, its weapon, running | `battle_team` (plan, data, app, `tool/models`), `battle_host` (tests), the vendored functions | none | merged |
 | [M7.27](sessions/m7-27-unit-section-names.md) | Unit and section names | `battle_team` (plan, app), `battle_rules`, `hawkbee_schema`, `battle_backend`, `battle_host` (test), `backend/` (function `bt_names`) | none | done locally, not pushed |
+| [M7.28](sessions/m7-28-hq-actions.md) | The HQ is selected like a unit: move, heal, hand over | `battle_team` (plan, app), `battle_protocol`, `battle_rules`, `battle_host`, `battle_client`, `backend/` (vendored copies) | M7.27 | done locally on `bt/m7-27-names` (decision 262) |
 
 Parallel once their dependencies are merged: **M7.1 ∥ M7.2** at the start; **M7.6 ∥ M7.8 ∥ M7.10 ∥ M7.11 ∥ M7.12** after M7.1, one at a time in the app to avoid rebases; M7.13 last. M7.14 runs after the two golden packages exist; it and M7.13 both need `linux/` in the app, and the first adds it. M7.15, M7.16, M7.17 run in that order (they share packages), then M7.18. M7.22 to M7.25 run in that order (they share packages), then one rebuild of the hosts and the app. M7.26 runs alone. M7.27 runs alone. M6.8 stays open beside M7.
 
