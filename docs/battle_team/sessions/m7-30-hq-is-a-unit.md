@@ -110,7 +110,7 @@ The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host const
 **Validation:** as above.
 
 ### Phase 3: host
-**Status:** todo
+**Status:** Done
 **Scope:** the HQ in `BattleState.units`; the sealed owner; one move and one heal; the fog and the stream without HQ paths; the snapshot version; the streams re-recorded.
 **Files touched:** `packages/battle_host/lib/**`, `tool/record_streams.dart` output, tests.
 **Acceptance criteria:**
@@ -123,7 +123,7 @@ The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host const
 ### Phase 4: client
 **Status:** todo
 **Scope:** `HeldView`, the pre-check and the preview with the HQ as a unit; `ModelAgent` and `model_view`.
-**Files touched:** `packages/battle_client/lib/**`, `packages/battle_host/test/**/client_fog_test.dart`, tests.
+**Files touched:** `packages/battle_client/lib/**`, the host tests that import `battle_client` (`client_fog_test`, `battle_client_test`, `pre_check_test`, `move_preview_test`, `host_moves_test`), tests.
 **Acceptance criteria:**
 - The client's ground in sight equals the host's with the HQ as a unit.
 - The HQ's move preview prices the path as the host does and refuses beyond its AP.
