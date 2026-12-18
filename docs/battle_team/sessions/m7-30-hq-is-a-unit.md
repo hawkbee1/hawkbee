@@ -103,7 +103,7 @@ The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host const
 **Validation:** `dart analyze --fatal-infos`, `dart format`, tests with 100 % line coverage, `optimization: false` (VGV MCP `test` tool). The packages after this one build again in their own phase.
 
 ### Phase 2: protocol
-**Status:** todo
+**Status:** Done
 **Scope:** nullable `UnitView.sectionId`; the HQ's messages, orders and event removed; protocol 3; codecs and samples.
 **Files touched:** `packages/battle_protocol/lib/**`, samples, tests.
 **Acceptance criteria:** JSON and binary round trips of a team-owned `UnitView`; a protocol-2 message is refused as an unsupported version.
