@@ -121,7 +121,7 @@ The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host const
 **Validation:** as above.
 
 ### Phase 4: client
-**Status:** todo
+**Status:** Done
 **Scope:** `HeldView`, the pre-check and the preview with the HQ as a unit; `ModelAgent` and `model_view`.
 **Files touched:** `packages/battle_client/lib/**`, the host tests that import `battle_client` (`client_fog_test`, `battle_client_test`, `pre_check_test`, `move_preview_test`, `host_moves_test`), tests.
 **Acceptance criteria:**
