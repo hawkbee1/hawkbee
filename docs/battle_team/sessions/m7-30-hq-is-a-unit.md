@@ -131,7 +131,7 @@ The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host const
 **Validation:** as above.
 
 ### Phase 5: app
-**Status:** todo
+**Status:** Done
 **Scope:** the HQ among the units in `BattleState`, the world, the cards, the action bar and the fog; the HQ-only state and drawing removed; English and French.
 **Files touched:** `apps/battle_team/lib/**`, `lib/l10n/arb/*.arb` and the generated files, tests.
 **Acceptance criteria:**
