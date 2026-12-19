@@ -142,9 +142,25 @@ The `hq` block of `battle.yaml` goes. The medic's heal reach (15 m, a host const
 **Validation:** as above, plus the app's tests.
 
 ### Phase 6: backend and docs
-**Status:** todo
+**Status:** Done
 **Scope:** regenerate `backend/functions/*/vendor/` (`dart run tool/vendor_packages.dart`); this session's log; the `docs/battle_team/README.md` row.
 **Acceptance criteria:** the log says what to end, rebuild and redeploy before live: the running battles (Q-HQ-20), the hosts, the app, and the functions that vendor `battle_rules`. It also says what the phone check covers.
 **Validation:** a clean `git status`.
 
 ## Log
+- **Data and rules:** `units.yaml` has the `hq` type (decision 265), and `battle.yaml` has no `hq` block. The medic, the camp and the test unit carry `heal_range_m` 15. `UnitType` gains its components: life, owner, unit in the path, fall crushes, storage place, and heal with its reach. `HqSettings`, `moveHq`, `healFromHq` and `Mover.hq` are folded into the unit's move and heal. Rules check no category, except the zero-HP lists in the data.
+- **Wire:** protocol 3. `UnitView.sectionId` is null for a unit its team owns, the HQ. `HqView`, `SectionView.hqs`, `TickUpdate.hqs`, `hqsGone`, `MoveHq`, `HqHeal` and `HqHealed` are gone, and the HQ moves, heals and is sent as a unit (`Move`, `Heal`, `UnitHealed`). A protocol-2 frame is refused (`UnsupportedVersionException`). The samples are in `test/fixtures/v3`.
+- **Host:** the HQ is a `UnitState` in `BattleState.units`, placed at its team's starting point (HQ-01). A unit's owner is sealed (`SectionOwner`, `TeamOwner`), and the team's manager orders a team-owned unit. One move: a unit in the path ends the HQ's order (HQ-12), and its fall crushes (HQ-48). One heal: the reach comes from `heal_range_m`, and the HQ earns no money and no XP (Q-HQ-17). Fire, damage, rewards, storage places and elimination go through the unit, and a team is out once its HQ unit is gone (HQ-18). The fog watches the HQ as a unit, and its sight and private state go to every section of its team (decisions 237, 264). The stream sends it in `appeared`, `moved` (with `movingUntil`), `gone` and `ownUnits`. Snapshot format 4, and a format-3 snapshot is refused.
+- **Client:** `HeldView` keeps the HQ among its units. `HeldView.hqOf(team, units)` finds it by its components, and its `movingUntil` comes as any unit's, also after a sign-in. `OrderPreCheck.heal` serves every healer, the HQ included, with a new refusal `target_is_hq`. `previewHq`, `fireAtHq` and `hqHeal` are gone. The streams of `battle_host/tool/record_streams.dart` are re-recorded.
+- **App:** the HQ is the team-owned unit (`sectionId == null`). `BattleState` loses `hqs`, `hqArrivals`, `hqAp`, `ownHqId`, `hqOf` and `selectedHq`, and it gains `teamUnits`, `selects`, `orders`, `canAct` and `managesHq`. The world draws the HQ through `_units` as its `BuildingModel`, gliding along its route (`UnitRoutes`, `Mover.unit` with the `push` profile). Its selection and target rings are sized by `UnitBodies.reachOf`. The card and the bar come from its components, with Hand over for the manager. `FogTracker` has no HQ key. The storage place is the unit with the `storagePlace` component. The `move_hq` and `hq_heal` order strings are removed from the ARBs, and the log strings stay.
+- **Assumed:** Q-HQ-19 (the `hq` entry's shape), Q-HQ-20 (running battles ended, protocol-2 logs no longer read) and Q-HQ-21 (the HQ meets relics, captures, enemy sight and the commander's last blow as any unit, and a section without a guild swaps weapons at the HQ).
+- **Deviation:** `battle_stats` reads no HQ event, but its log fixture was recorded again in protocol 3 (`dart run tool/write_fixture.dart`) because `bt_daily_stats`'s tests read it.
+- **Backend:** the copies under `backend/functions/*/vendor/` are regenerated (`dart run tool/vendor_packages.dart`). Nine functions vendor `battle_rules`, `battle_protocol` or the plan data: `api_keys`, `battle_host`, `battle_log`, `create_battle`, `create_war`, `daily_stats`, `end_battle`, `guild_requests` and `names`. Nothing was deployed.
+
+**Before it runs live:**
+1. End every battle still running, because a rebuilt host refuses their format-3 snapshots (Q-HQ-20). Battle 3 of test war `tw-mxqbzrfw` is already ended. A host that is not rebuilt may still simulate it.
+2. Rebuild the hosts (protocol 3, snapshot format 4).
+3. Rebuild the app, because a protocol-2 app cannot talk to a protocol-3 host.
+4. Redeploy the nine functions listed above. Protocol-2 logs of ended battles can no longer be read by `bt_battle_log` or `bt_daily_stats`.
+
+**Phone check:** as the manager, tap the HQ and see its selection ring at the building's size, then its card with Move, Heal and Hand over. Move it 20 m and see the path and the cost (4 AP on flat grass). Confirm, then watch the HQ glide along that path, not straight, with the target ring following it (at 5 m/h, 20 m takes 4 h). Sign out and in during the move, and see it still gliding, not set at its goal. Heal a hurt unit within 20 m of it. Hand it over to an ally, and see the bar move to their phone. On another phone of the team, see the HQ's HP and AP and the ground 30 m around it. On an enemy phone, see the HQ with its HP when it is in sight, and with no card, no AP and no bar.
