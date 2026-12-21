@@ -52,7 +52,7 @@ Decision 266 sets a basic shot at 5 AP and cuts ranges and sight, so that moving
 **Validation:** as above.
 
 ### Phase 3: app
-**Status:** todo
+**Status:** Done
 **Scope:** the camouflage on the unit card; English and French.
 **Files touched:** `apps/battle_team/lib/battle/widgets/**`, `lib/l10n/arb/*.arb` and the generated files, tests.
 **Acceptance criteria:** the card of an own soldier shows 10 m of camouflage, and a tank's shows none; labelled for screen readers; French strings.
