@@ -42,7 +42,7 @@ Decision 266 sets a basic shot at 5 AP and cuts ranges and sight, so that moving
 **Validation:** `dart analyze --fatal-infos`, `dart format`, tests with 100 % line coverage, `optimization: false` (VGV MCP `test` tool).
 
 ### Phase 2: host and client
-**Status:** todo
+**Status:** Done
 **Scope:** camouflage in `FogOfWar` and in the fire check; the client's fog test.
 **Files touched:** `packages/battle_host/lib/src/fog/**`, `lib/src/orders/**`, `packages/battle_host/test/**/client_fog_test.dart`, tests.
 **Acceptance criteria:**
