@@ -32,7 +32,7 @@ Decision 266 sets a basic shot at 5 AP and cuts ranges and sight, so that moving
 ## Implementation Phases
 
 ### Phase 1: data and rules
-**Status:** todo
+**Status:** Done
 **Scope:** the values; `camouflage_m` read into the camouflage component; `Vision.effectiveRange` with the target's camouflage; the balance sheet; the spec's formula and MAP-51.
 **Files touched:** `apps/battle_team/plan/data/combat.yaml`, `units.yaml`, `plan/specs/10-map-and-terrain.md`; `packages/battle_rules/lib/**`, `tool/balance_sheet.dart`, tests.
 **Acceptance criteria:**
