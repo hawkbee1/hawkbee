@@ -88,7 +88,7 @@ const combatYaml = r'''
 # damage = weapon.base_damage * multipliers[weapon_type][target.armor_type]
 #          * weapon.airborne_factor   (only when the target is flying)
 # Unit `attack` and `defense` do NOT change damage: they change the chance to hit (see hit_chance).
-version: 15
+version: 16
 
 armor_types: [infantry, light_vehicle, heavy_vehicle, structure, hq, relic]
 # Every unit declares one armor_type (data/units.yaml).
@@ -121,8 +121,8 @@ weapon_types:
   rifle:
     {
       base_damage: 12,
-      range_m: 400,
-      ap_per_shot: 2,
+      range_m: 30,            # decision 266, Q-CBT-45: placeholder
+      ap_per_shot: 5,         # decision 266: a basic shot costs 5 AP
       base_accuracy: 0.70,
       rate_of_fire_rpm: 40,
       magazine_capacity: 10,
@@ -490,7 +490,8 @@ slope:
 
 # Vision (decision 59)
 # effective_vision = vision_range * weather.vision_factor * terrain[observer].vision_factor
-#                    + height_bonus ; then hard line-of-sight blockers apply.
+#                    + height_bonus - an enemy target's camouflage_m (data/units.yaml, never below 0);
+#                    then forest concealment and hard line-of-sight blockers apply (MAP-51).
 vision:
   height_bonus_m_per_m: 2.0     # extra vision metres per metre the observer stands above the target
   height_bonus_max_m: 150
@@ -586,7 +587,7 @@ objects:
 /// `units.yaml`.
 const unitsYaml = r'''
 # Draft units table. All numbers are PLACEHOLDERS to be tuned.
-version: 18
+version: 19
 
 # AP max is the same for every unit: data/battle.yaml ap.max (decision 167). AP recovery is one rate for all units, a battle setting (data/battle.yaml, decision 172).
 # ap_per_m: AP per metre on flat ground (decisions 169, 181). Terrain, movement class and slope multiply it
@@ -623,6 +624,8 @@ common_stats: [hp, ap_max, ap_per_m, attack, defense, move_speed, vision_range, 
 #   fall_crushes: it kills the units where it lands after a fall over an island's edge (HQ-48).
 #   healable: false   never the target of a heal or a repair (decision 139).
 #   role.heal, heal_ap, heal_range_m: HP one heal restores, its AP, and how far the healed unit may stand.
+#   camouflage_m: metres taken off the sight of an enemy that looks at it, after weather, terrain and
+#     height, never below 0 (MAP-51, decision 267); absent: 0. Never evolves. Placeholder values (Q-UNIT-35).
 
 units:
   commander:
@@ -631,8 +634,9 @@ units:
     movement_class: foot
     armor_type: infantry
     hit_box_m: { width: 0.9, length: 0.9, height: 2.7 }   # 1.5 times a soldier's (decision 259)
-    base: { weight: 1, hp: 200, ap_max: 30, ap_per_m: 1.0, attack: 15, defense: 10, move_speed: 5, vision_range: 150 }
+    base: { weight: 1, hp: 200, ap_max: 30, ap_per_m: 1.0, attack: 15, defense: 10, move_speed: 5, vision_range: 30 }
     weapons: { default: rifle, allowed: [rifle, machine_gun] }
+    camouflage_m: 10          # Q-UNIT-35: placeholder
     actions: [capture, push]
     role: { aura_radius: 30 }  # section size cap and storage: progression.section_size
     permadeath: false          # resurrects in storage at once (decisions 80, 125)
@@ -643,8 +647,9 @@ units:
     movement_class: foot
     armor_type: infantry
     hit_box_m: { width: 0.6, length: 0.6, height: 1.8 }
-    base: { weight: 1, hp: 100, ap_max: 30, ap_per_m: 1.0, attack: 12, defense: 5, move_speed: 5, vision_range: 150 }
+    base: { weight: 1, hp: 100, ap_max: 30, ap_per_m: 1.0, attack: 12, defense: 5, move_speed: 5, vision_range: 30 }
     weapons: { default: rifle, allowed: [rifle, machine_gun, anti_tank, anti_air] }
+    camouflage_m: 10          # Q-UNIT-35: placeholder
     actions: [capture, push]
   engineer:
     category: engineer
@@ -652,8 +657,9 @@ units:
     movement_class: foot
     armor_type: infantry
     hit_box_m: { width: 0.6, length: 0.6, height: 1.8 }
-    base: { weight: 1, hp: 90, ap_max: 30, ap_per_m: 1.0, attack: 6, defense: 4, move_speed: 4, vision_range: 120 }
+    base: { weight: 1, hp: 90, ap_max: 30, ap_per_m: 1.0, attack: 6, defense: 4, move_speed: 4, vision_range: 30 }
     weapons: { default: rifle, allowed: [rifle, explosive] }
+    camouflage_m: 10          # Q-UNIT-35: placeholder
     actions: [capture, push, build, repair]
     role: { build: [bridge, reinforced_bridge, ladder, wall, road_segment, trap], repair: true }
   scout:                        # a soldier on a motorbike (decision 243)
@@ -662,7 +668,7 @@ units:
     movement_class: wheeled     # placeholder
     armor_type: infantry        # the rider is exposed; placeholder
     hit_box_m: { width: 0.8, length: 2.0, height: 1.6 }   # placeholder
-    base: { weight: 2, hp: 70, ap_max: 30, ap_per_m: 0.2, attack: 5, defense: 8, move_speed: 20, vision_range: 300 }   # weight, ap_per_m, move_speed: placeholder
+    base: { weight: 2, hp: 70, ap_max: 30, ap_per_m: 0.2, attack: 5, defense: 8, move_speed: 20, vision_range: 150 }   # weight, ap_per_m, move_speed: placeholder
     weapons: { default: rifle, allowed: [rifle] }
     actions: [capture, push, observe]
     role: { reports_to_radio: true, observe: { vision_bonus_m: 30, duration_s: 1800, ap: 10, can_move: false } }   # decision 119
@@ -672,8 +678,9 @@ units:
     movement_class: foot
     armor_type: infantry
     hit_box_m: { width: 0.6, length: 0.6, height: 1.8 }
-    base: { weight: 1, hp: 80, ap_max: 30, ap_per_m: 1.0, attack: 4, defense: 3, move_speed: 5, vision_range: 120 }
+    base: { weight: 1, hp: 80, ap_max: 30, ap_per_m: 1.0, attack: 4, defense: 3, move_speed: 5, vision_range: 30 }
     weapons: { default: rifle, allowed: [rifle] }
+    camouflage_m: 10          # Q-UNIT-35: placeholder
     actions: [capture, push, heal]
     role: { heal: 20, heal_ap: 10, heal_range_m: 15, earns_money_when_healing: true }   # instant heal: 10 AP restores 20 HP (decision 91)
   mortar:                       # the first artillery unit (decision 242): on foot, not tracked, no anti_tank
@@ -682,8 +689,9 @@ units:
     movement_class: foot
     armor_type: infantry
     hit_box_m: { width: 0.8, length: 1.2, height: 1.8 }   # placeholder
-    base: { weight: 2, hp: 90, ap_max: 30, ap_per_m: 1.2, attack: 10, defense: 4, move_speed: 4, vision_range: 120 }   # placeholder
+    base: { weight: 2, hp: 90, ap_max: 30, ap_per_m: 1.2, attack: 10, defense: 4, move_speed: 4, vision_range: 30 }   # placeholder
     weapons: { default: mortar, allowed: [mortar] }   # range, splash, deformation: weapon data
+    camouflage_m: 10          # Q-UNIT-35: placeholder
     actions: [capture, push]
   radio:
     category: radio
@@ -796,6 +804,7 @@ units:
     hit_box_m: { width: 0.6, length: 0.6, height: 1.8 }
     base: { weight: 1, hp: 100, ap_max: 10000, ap_per_m: 1.0, attack: 12, defense: 5, move_speed: 5, vision_range: 300 }
     weapons: { default: rifle, allowed: [rifle, machine_gun, anti_tank, mortar, anti_air, explosive] }
+    camouflage_m: 10          # Q-UNIT-35: placeholder
     actions: [capture, push, build, repair, heal, observe]
     role:
       build: [bridge, reinforced_bridge, ladder, wall, road_segment, trap]   # the engineer's

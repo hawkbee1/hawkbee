@@ -59,9 +59,47 @@ Decision 266 sets a basic shot at 5 AP and cuts ranges and sight, so that moving
 **Validation:** as above, plus the app's tests.
 
 ### Phase 4: backend and docs
-**Status:** todo
+**Status:** Done
 **Scope:** regenerate `backend/functions/*/vendor/`; this session's log; the `docs/battle_team/README.md` row.
 **Acceptance criteria:** the log says what to rebuild (hosts, app, the functions that vendor `battle_rules`) and gives the balance sheet's output for the designer.
 **Validation:** a clean `git status`.
 
 ## Log
+Built on branch `bt/m7-31-fire-range-camouflage` (hawkbee, `battle_rules`, `battle_host`, `battle_client`, `battle_team`), one local commit per phase, not pushed. The owner skipped the Wingspan review (2026-12-21).
+
+- **Data** (Q-CBT-45, Q-UNIT-35): the rifle costs 5 AP a shot and reaches 30 m (`combat.yaml` version 16). The units on foot see 30 m and the scout 150 m. `camouflage_m: 10` goes on the commander, soldier, engineer, medic, mortar and test unit (`units.yaml` version 19). The vision formula in `terrain.yaml`, `10-map-and-terrain.md` and the new rule MAP-51 subtract the camouflage.
+- **Rules:** `UnitType.camouflageM` (the `camouflage_m` key, 0 when absent, never evolves). A negative value is refused when the data loads. `Vision.effectiveRange`, `sees`, `unitSees` and `canFireAt` take `targetCamouflageM`: `max(0, sight × weather × terrain + height − camouflage) − forest`. The scenario runner passes the target's camouflage. The committed scenario `rifle_squad_vs_jeep` now stands 20 m apart.
+- **Host:** `FogOfWar` keys each unit with its camouflage and uses it only against an enemy observer (a unit is never hidden from its team; the ground passes none). The fire check passes the target's camouflage. There is no wire change. `LoadSettings.gapM` drops from 100 to 20 m, so the P-02 lines still see each other.
+- **Tests:** the host, client and app tests placed units 50 to 150 m apart for the old ranges. They are rescaled: enemies 20 m apart, the scout or the ridge where a test needs a long sight, and the scripted battle's shots from the helicopter's machine gun. The P-02 load test starts each weapon with one round, so it still reloads.
+- **App:** the unit card shows `Sight 30 m · camouflage 10 m` (no camouflage when 0), read whole by a screen reader, in English and French. The sight comes from the unit's private view, the camouflage from the bundled data through `BattleState.camouflage`. Assumed in Q-UNIT-35: the card showed no sight before.
+- **Backend:** `dart run tool/vendor_packages.dart` regenerated the copies of `battle_rules` and the plan data in the functions.
+
+**Checks:** format and `dart analyze --fatal-infos` are clean in `battle_rules`, `battle_host` (`lib`, `test`, `tool`) and `battle_client`. `flutter analyze` in the app is clean except two infos in `lib/main.dart`, which this session did not touch (a newer SDK flags them). Tests ran with the test tool, optimization off, at **100 % line coverage**: `battle_rules` 716, `battle_host` 574, `battle_client` 336, app 1246. `battle_map`, `battle_stats` and `battle_backend` still pass.
+
+**Before live:** rebuild the hosts and the app (new rules and values; no wire or snapshot change). Redeploy the functions that vendor `battle_rules` or the plan data: `bt_api_keys`, `bt_battle_host`, `bt_battle_log`, `bt_create_battle`, `bt_create_war`, `bt_daily_stats`, `bt_end_battle`, `bt_guild_requests`, `bt_names`.
+
+**Balance sheet** (`dart run tool/balance_sheet.dart` in `battle_rules`, on the plan data):
+
+| unit | m for 10 AP | shots for 30 AP | sight m | range m | camouflage m | peek AP |
+|---|---|---|---|---|---|---|
+| commander | 10 | 6 | 30 | 30 | 10 | 60 |
+| soldier | 10 | 6 | 30 | 30 | 10 | 60 |
+| engineer | 10 | 6 | 30 | 30 | 10 | 60 |
+| scout | 50 | 6 | 150 | 30 | 0 | 12 |
+| medic | 10 | 6 | 30 | 30 | 10 | 60 |
+| mortar | 8.3 | 3 | 30 | 800 | 10 | 1920 |
+| radio | 50 | - | 80 | - | 0 | - |
+| encampment | 50 | - | 50 | - | 0 | - |
+| hq | 50 | - | 30 | - | 0 | - |
+| jeep | 100 | 30 | 150 | 300 | 0 | 60 |
+| tank | 50 | 3 | 120 | 250 | 0 | 100 |
+| truck | 100 | - | 100 | - | 0 | - |
+| helicopter | 200 | 30 | 300 | 300 | 0 | 30 |
+| boat | - | 30 | 150 | 300 | 0 | - |
+| test_unit | 10 | 6 | 300 | 30 | 10 | 60 |
+
+What the designer may want to look at:
+- A soldier's peek (30 m in and out) costs 60 AP, twice its pool: it cannot fire and pull back in one go, as decision 266 wants for basic units.
+- The scout's peek costs 12 AP.
+- The tank sees a soldier at 110 m and its gun reaches 250 m, but the soldier sees the tank at only 30 m.
+- The mortar's peek means nothing: it fires at positions others report.
