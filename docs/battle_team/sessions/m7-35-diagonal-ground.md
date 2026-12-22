@@ -35,11 +35,19 @@ The designer's MVP ticket (gtd #625), 2026-12-22: roads, bridges and rivers look
 - Each fixture's boundary is straight where its stair was: a 45° stair gives one line; a one-cell diagonal road gives a continuous band; a crossroads keeps its square corners where the roads meet at right angles.
 
 ### Phase 2: the shader
+**Status:** Done
 **Scope:** the corner rule in `ground.fmat`, near tiles only.
 **Files touched:** `assets/materials/ground.fmat`, `lib/battle/world/ground_material.dart`.
 **Acceptance criteria:**
 - Pictures on `mesnil_au_grain` and `la_trinite` (roads at angles, the stream, a lake shore) show straight edges, near and from far, with no seam between tiles or pages.
 - Frame time on `la_trinite` (web build, the benchmark of M7.13 if it runs) within 5 % of before.
+
+**Found (for the log, phase 4):**
+- The terrain's texture of a page holds one cell more on each side (`terrainPageBorder`); the tiles' coordinates do not change, so the fog's texture keeps its size. The shader reads the 3×3 cells with `texelFetch` where a cell spans more than a pixel, fades into the filtered sample from 1 to 2 cells a pixel, and takes the filtered sample only where it shows.
+- The cut is smoothed over one pixel; the cells' own sides are sharp, where they were blurred over a cell before.
+- Pictures (`docs/battle_team/screenshots/m7-35/`, throwaway entry: `BattlePage` over an in-memory host, commander at a chosen cell, sight 400 m; web profile build, SwiftShader): mesnil_au_grain at cell (75, 75) (the stream, a road at about 2:1); la_trinite at (1100, 800) (a wide road at 45°), at (1024, 876) (roads at shallow angles across the edge of two pages, x = 1024) and at (1110, 668) (a river bank). No lake on either map: the river banks stand for a shore. No seam at the page edge, near or far.
+- At angles other than 45° (2:1, 3:2) a boundary is flat runs joined by 45° cuts: the issue's criterion, but it still reads as steps on the wide roads of la_trinite. Ask the designer whether that is enough.
+- Frame time (M7.13's benchmark is not built): mean frame interval in headless Chromium on SwiftShader, la_trinite at (1100, 800), 15 s a view; before 3 runs, after 2. Top-down 99.7 → 104.0 ms (+4 %), zoomed in 96.7 → 98.5 ms (+2 %), from the unit 340.7 → 359.2 ms (+5 %). Two runs of one build differ by up to 7 %, and SwiftShader shades on the CPU: a check on a device is still M7.13's.
 
 ### Phase 3: bridges
 **Scope:** one slab per bridge.
