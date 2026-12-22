@@ -50,9 +50,15 @@ The designer's MVP ticket (gtd #625), 2026-12-22: roads, bridges and rivers look
 - Frame time (M7.13's benchmark is not built): mean frame interval in headless Chromium on SwiftShader, la_trinite at (1100, 800), 15 s a view; before 3 runs, after 2. Top-down 99.7 → 104.0 ms (+4 %), zoomed in 96.7 → 98.5 ms (+2 %), from the unit 340.7 → 359.2 ms (+5 %). Two runs of one build differ by up to 7 %, and SwiftShader shades on the CPU: a check on a device is still M7.13's.
 
 ### Phase 3: bridges
+**Status:** Done
 **Scope:** one slab per bridge.
 **Files touched:** `lib/battle/world/building_mesh.dart`, `battle_space.dart`, `scene_battle_world.dart` or the streamer that draws decks, tests.
 **Acceptance criteria:** a bridge crossing at an angle is one straight deck over its river; units still cross it at the deck height.
+
+**Found (for the log, phase 4):**
+- A bridge's cells are one cell wide, a 4-connected stair along the road's centre line, over the water only (the import's `cellsAlong`); the road at its ends is 2 to 6 cells wide. So the slab is as wide as the band its cells make: one cell (2 m) straight, 1.7 cells at 45°, 2.1 at 2:1. It covers every cell's centre, where units stand at the deck's height (`TerrainSurface`, unchanged). Making it as wide as the road at its ends needs the road's width in the map: left for the designer.
+- A bridge is drawn whole, in the chunk of its cell nearest its middle (`objectChunks`), so a bridge across two chunks is one slab: 24 vertices, where it had 20 a cell.
+- Pictures of bridges wait for phase 4: la_trinite has 7 (two twin ones, 21 and 22 cells, at (1175, 600)), saint_lo_1km 2 (45° and about 2:1), mesnil_au_grain none.
 
 ### Phase 4: docs
 **Scope:** this log, with before and after pictures in `docs/battle_team/screenshots/m7-35/`; the README row.
