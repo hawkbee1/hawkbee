@@ -1,0 +1,47 @@
+# Session M7.35: Roads, bridges and rivers drawn on the diagonal
+
+**Specification:** M7 Issue 35 (`apps/battle_team/plan/milestones/m7-client.md`); `stack/04` (frame budget).
+**Packages:** `apps/battle_team` (app) · **Branch:** `main`, one local commit per phase, no push
+**Skills:** `vgv-ai-flutter-plugin:testing`, `flutter_scene-idioms`, `flutter_scene-performance`, `flutter_scene-verification-loop`.
+**Depends on:** M7.34 (same ground files).
+
+## Why
+The designer's MVP ticket (gtd #625), 2026-12-22: roads, bridges and rivers look like stairs. That is bad for the player and not realistic. Draw them on the diagonal, with ground for part of a cell where needed. The map stays a grid of cells (2 m on the new maps). Only the drawing changes.
+
+## Design
+- **The corner rule** (marching squares on the cell centres, the issue's assumption).
+  - For each corner of a cell, look at its two side neighbours there and the diagonal one. When the two side neighbours agree on a terrain other than the cell's, the corner triangle shows their terrain. The triangle is cut from the middle of one side to the middle of the next: 1/8 of the cell.
+  - On a 45° stair, the outer corner of each step loses a triangle to the ground and the notch takes one of road. Both cuts lie on the same straight line through the middle of the steps.
+  - **Saddles:** two road cells touching only by a corner. When a corner's diagonal neighbour is the cell's own terrain, the corner is cut only if the side terrain is drawn over the cell's. The order is water (river, lake), then road, then town street, then every other terrain. So a road or a river one cell wide on the diagonal stays one band.
+  - A pure-Dart reference, `groundTerrainAt(cells, x, y)`, gives the terrain at any point of a cell. It is tested on fixtures: a 45° road three cells wide, a one-cell diagonal road, a 2:1 road, a river with a bridge, a lake shore, a crossroads.
+- **On the GPU.** The ground shader (`assets/materials/ground.fmat`) does the same per fragment. It needs the cell index of the page's terrain texture, its four side neighbours and the diagonal one at texel centres, at mip level 0, and the drawing order (the texture's alpha channel, written by `terrainPagePixels`).
+  - Check first what the `.fmat` language offers (`textureLod`, a texel size as a parameter): read `flutter_scene`'s material compiler. Do not guess.
+  - Far tiles, where a cell is under a pixel, skip the rule (by the texture's derivative), so the cost is near ground only.
+  - The GPU file stays drawing only; the rule's tests are on the Dart reference. If the shader and the reference must be proved equal, add a `flutter_scene` golden of the fixtures (`docs/goldens/`).
+- **Bridges.** Today `bridgeDecks` gives a deck per cell, drawn as blocks (`building_mesh.dart`, `bridgeLook`), which stair on a diagonal crossing.
+  - Each bridge becomes one straight slab along its cells' main axis (the principal axis of their centres), as long as its cells reach and as wide as its road. It stays at the deck height `bridgeDecks` gives.
+  - Pure Dart (`bridgeSlab(cells, cellSizeM)` → centre, direction, length, width), tested on a straight, a 45° and a 2:1 bridge.
+- **Rules untouched.** The cells, `MapData`, movement, sight and `MAP-50` widths do not change. Nothing on the host.
+
+## Implementation Phases
+
+### Phase 1: the reference rule
+**Scope:** `groundTerrainAt` and the drawing order; the alpha channel in `terrainPagePixels`.
+**Files touched:** `lib/battle/world/ground_pages.dart`, a new `lib/battle/world/diagonal_ground.dart`, tests.
+**Acceptance criteria:**
+- Each fixture's boundary is straight where its stair was: a 45° stair gives one line; a one-cell diagonal road gives a continuous band; a crossroads keeps its square corners where the roads meet at right angles.
+
+### Phase 2: the shader
+**Scope:** the corner rule in `ground.fmat`, near tiles only.
+**Files touched:** `assets/materials/ground.fmat`, `lib/battle/world/ground_material.dart`.
+**Acceptance criteria:**
+- Pictures on `mesnil_au_grain` and `la_trinite` (roads at angles, the stream, a lake shore) show straight edges, near and from far, with no seam between tiles or pages.
+- Frame time on `la_trinite` (web build, the benchmark of M7.13 if it runs) within 5 % of before.
+
+### Phase 3: bridges
+**Scope:** one slab per bridge.
+**Files touched:** `lib/battle/world/building_mesh.dart`, `battle_space.dart`, `scene_battle_world.dart` or the streamer that draws decks, tests.
+**Acceptance criteria:** a bridge crossing at an angle is one straight deck over its river; units still cross it at the deck height.
+
+### Phase 4: docs
+**Scope:** this log, with before and after pictures in `docs/battle_team/screenshots/m7-35/`; the README row.
