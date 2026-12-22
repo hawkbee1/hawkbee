@@ -13,6 +13,8 @@ The designer's MVP ticket (gtd #625), 2026-12-22: roads, bridges and rivers look
   - For each corner of a cell, look at its two side neighbours there and the diagonal one. When the two side neighbours agree on a terrain other than the cell's, the corner triangle shows their terrain. The triangle is cut from the middle of one side to the middle of the next: 1/8 of the cell.
   - On a 45° stair, the outer corner of each step loses a triangle to the ground and the notch takes one of road. Both cuts lie on the same straight line through the middle of the steps.
   - **Saddles:** two road cells touching only by a corner. When a corner's diagonal neighbour is the cell's own terrain, the corner is cut only if the side terrain is drawn over the cell's. The order is water (river, lake), then road, then town street, then every other terrain. So a road or a river one cell wide on the diagonal stays one band.
+  - **Square corners** (found in phase 1): the 2×2 rule alone also cuts the inner corners of a crossroads, which look like a stair's step from the four cells around the corner. A corner is cut only if one of its flanks, the cells beside its two side neighbours (`(x+dx, y−dy)` and `(x−dx, y+dy)`), is not the side terrain. A step of a stair always has one; a square corner (crossroads, right-angle turn, the corner of a lake) has none.
+  - The flanks lie on the far side of the cell: the shader needs a border of one cell round each page's terrain texture (phase 2).
   - A pure-Dart reference, `groundTerrainAt(cells, x, y)`, gives the terrain at any point of a cell. It is tested on fixtures: a 45° road three cells wide, a one-cell diagonal road, a 2:1 road, a river with a bridge, a lake shore, a crossroads.
 - **On the GPU.** The ground shader (`assets/materials/ground.fmat`) does the same per fragment. It needs the cell index of the page's terrain texture, its four side neighbours and the diagonal one at texel centres, at mip level 0, and the drawing order (the texture's alpha channel, written by `terrainPagePixels`).
   - Check first what the `.fmat` language offers (`textureLod`, a texel size as a parameter): read `flutter_scene`'s material compiler. Do not guess.
@@ -26,6 +28,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: roads, bridges and rivers look
 ## Implementation Phases
 
 ### Phase 1: the reference rule
+**Status:** Done
 **Scope:** `groundTerrainAt` and the drawing order; the alpha channel in `terrainPagePixels`.
 **Files touched:** `lib/battle/world/ground_pages.dart`, a new `lib/battle/world/diagonal_ground.dart`, tests.
 **Acceptance criteria:**
