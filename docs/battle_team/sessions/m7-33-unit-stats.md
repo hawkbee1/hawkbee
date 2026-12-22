@@ -22,6 +22,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a player presses or clicks a u
 ## Implementation Phases
 
 ### Phase 1: the read model
+**Status:** Done
 **Scope:** `UnitTypeStats` from the bundled data; its loading beside the order pre-check.
 **Files touched:** `lib/unit_stats/model/*.dart`, `lib/battle/data/*.dart`, tests.
 **Acceptance criteria:**
