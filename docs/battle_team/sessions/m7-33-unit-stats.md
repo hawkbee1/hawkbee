@@ -30,6 +30,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a player presses or clicks a u
 - A weapon slot lists each weapon's range, damage and AP cost from `combat.yaml`.
 
 ### Phase 2: the sheet
+**Status:** Done
 **Scope:** the name buttons; `UnitStatsSheet` on phone and desktop; own and teammate units.
 **Files touched:** `lib/battle/widgets/unit_card.dart`, `teammate_card.dart`, `active_unit_display.dart`, `lib/unit_stats/view/*.dart`, `lib/l10n/arb/*.arb`, tests.
 **Acceptance criteria:**
