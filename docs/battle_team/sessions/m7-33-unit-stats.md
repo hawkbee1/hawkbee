@@ -39,5 +39,41 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a player presses or clicks a u
 - English and French, phone and desktop.
 
 ### Phase 3: docs
+**Status:** Done
 **Scope:** this log; the README row; a screenshot of the sheet on phone and desktop sizes (web build, `agent-workflow.md` §6).
 **Acceptance criteria:** the log names the stats shown and where each comes from.
+
+## Log
+Built on `main` of `battle_team`, one local commit per phase, not pushed. No Wingspan review (owner, 2026-12-21). App only: no wire, rule or data change, so nothing to rebuild beyond the app.
+
+- **Read model** (`lib/unit_stats/model/unit_type_stats.dart`): `UnitTypeStats` and `WeaponStats`, kept by type in a `UnitStatsBook`. `BattlePage` makes the book from the order pre-check's own `UnitsData` and `CombatData`, so the bundled `plan/data` is not read twice, and provides it with the other loaded data.
+- **Name button** (`lib/unit_stats/view/unit_name_button.dart`): the unit's name in `UnitCard`, `TeammateCard` and the phone's `ActiveUnitDisplay` is a `TextButton` in the card's title style; the rename button stays beside it. `unitName` (`lib/names/widgets/unit_label.dart`) gives the name alone; the HQ, which no section names, is named by its type.
+- **Sheet** (`lib/unit_stats/view/unit_stats_sheet.dart`): `showUnitStats` opens a modal bottom sheet below a 600 shorter side, a dialog (480 wide at most) above it. No cubit: the sheet reads the `UnitView`, the name and the book.
+- **What shows, and where each value comes from:**
+
+  | Line | This unit (own units only) | Its type |
+  | --- | --- | --- |
+  | Type, level | `UnitView.unitType`, `UnitView.level` (teammates' too) | |
+  | XP earned | `UnitPrivate.xpEarned` | |
+  | Hit points | `UnitView.hp` / `UnitView.maxHp` | `units.yaml` `hp` |
+  | AP maximum | `UnitPrivate.ap.max` | `units.yaml` `ap_max` |
+  | AP recovery | `UnitPrivate.ap.perHour` | |
+  | Speed | | `units.yaml` `move_speed` (m/s) |
+  | AP a metre on flat ground | | `units.yaml` `ap_per_m` |
+  | Sight | `UnitPrivate.sightRangeM` | `units.yaml` `vision_range` |
+  | Camouflage | | `units.yaml` `camouflage_m` (MAP-51) |
+  | Bought at level | | `units.yaml` `buy_level` (decision 268; none for the HQ) |
+  | Weapons | the one in `UnitView.weapon`, with `UnitPrivate.rounds` | `units.yaml` `weapons.allowed` and `default`; for each, `combat.yaml` `weapon_types` range, base damage, AP a shot, magazine |
+
+  The two columns show only when a value of the unit differs from its type's (a skill, a level); otherwise one column. A teammate's unit has no private view, so it shows its level and its type's values, no HP, AP or XP (decision 237 test in `unit_stats_sheet_test.dart`).
+- **l10n:** the labels in `app_en.arb` and `app_fr.arb`, with the units the card already writes (m, AP or PA, AP/h).
+- **Tests:** app 1,325 at 100 % line coverage; analyze clean apart from two infos in `lib/main.dart`, which predate this session.
+- **Not done:**
+  - Speed by terrain: the sheet shows the speed and the AP a metre on flat ground. The terrain and movement-class multipliers (`terrain.yaml`) are the ground's, not the type's, and are not listed.
+  - Attack and defense are in the read model but not shown: the design does not list them.
+
+**Pictures** (widget renders with the Roboto fonts and the app's dark theme, a throwaway test not committed; the 3D world is not drawn behind them). An own soldier whose sight (60 m, the test unit's) differs from its type's 30 m, on desktop in English and on a phone in French; a teammate's level-5 soldier on desktop:
+
+| Desktop, own unit | Phone, own unit (fr) | Desktop, teammate's unit |
+| --- | --- | --- |
+| ![desktop](../screenshots/m7-33-stats-desktop-en.png) | ![phone](../screenshots/m7-33-stats-phone-fr.png) | ![teammate](../screenshots/m7-33-stats-teammate-en.png) |
