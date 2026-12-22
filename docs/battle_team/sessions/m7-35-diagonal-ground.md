@@ -42,23 +42,77 @@ The designer's MVP ticket (gtd #625), 2026-12-22: roads, bridges and rivers look
 - Pictures on `mesnil_au_grain` and `la_trinite` (roads at angles, the stream, a lake shore) show straight edges, near and from far, with no seam between tiles or pages.
 - Frame time on `la_trinite` (web build, the benchmark of M7.13 if it runs) within 5 % of before.
 
-**Found (for the log, phase 4):**
-- The terrain's texture of a page holds one cell more on each side (`terrainPageBorder`); the tiles' coordinates do not change, so the fog's texture keeps its size. The shader reads the 3×3 cells with `texelFetch` where a cell spans more than a pixel, fades into the filtered sample from 1 to 2 cells a pixel, and takes the filtered sample only where it shows.
-- The cut is smoothed over one pixel; the cells' own sides are sharp, where they were blurred over a cell before.
-- Pictures (`docs/battle_team/screenshots/m7-35/`, throwaway entry: `BattlePage` over an in-memory host, commander at a chosen cell, sight 400 m; web profile build, SwiftShader): mesnil_au_grain at cell (75, 75) (the stream, a road at about 2:1); la_trinite at (1100, 800) (a wide road at 45°), at (1024, 876) (roads at shallow angles across the edge of two pages, x = 1024) and at (1110, 668) (a river bank). No lake on either map: the river banks stand for a shore. No seam at the page edge, near or far.
-- At angles other than 45° (2:1, 3:2) a boundary is flat runs joined by 45° cuts: the issue's criterion, but it still reads as steps on the wide roads of la_trinite. Ask the designer whether that is enough.
-- Frame time (M7.13's benchmark is not built): mean frame interval in headless Chromium on SwiftShader, la_trinite at (1100, 800), 15 s a view; before 3 runs, after 2. Top-down 99.7 → 104.0 ms (+4 %), zoomed in 96.7 → 98.5 ms (+2 %), from the unit 340.7 → 359.2 ms (+5 %). Two runs of one build differ by up to 7 %, and SwiftShader shades on the CPU: a check on a device is still M7.13's.
-
 ### Phase 3: bridges
 **Status:** Done
 **Scope:** one slab per bridge.
 **Files touched:** `lib/battle/world/building_mesh.dart`, `battle_space.dart`, `scene_battle_world.dart` or the streamer that draws decks, tests.
 **Acceptance criteria:** a bridge crossing at an angle is one straight deck over its river; units still cross it at the deck height.
 
-**Found (for the log, phase 4):**
-- A bridge's cells are one cell wide, a 4-connected stair along the road's centre line, over the water only (the import's `cellsAlong`); the road at its ends is 2 to 6 cells wide. So the slab is as wide as the band its cells make: one cell (2 m) straight, 1.7 cells at 45°, 2.1 at 2:1. It covers every cell's centre, where units stand at the deck's height (`TerrainSurface`, unchanged). Making it as wide as the road at its ends needs the road's width in the map: left for the designer.
-- A bridge is drawn whole, in the chunk of its cell nearest its middle (`objectChunks`), so a bridge across two chunks is one slab: 24 vertices, where it had 20 a cell.
-- Pictures of bridges wait for phase 4: la_trinite has 7 (two twin ones, 21 and 22 cells, at (1175, 600)), saint_lo_1km 2 (45° and about 2:1), mesnil_au_grain none.
-
 ### Phase 4: docs
+**Status:** Done
 **Scope:** this log, with before and after pictures in `docs/battle_team/screenshots/m7-35/`; the README row.
+
+## Session log
+
+### The ground
+- **The rule** is `groundTerrainAt` (`lib/battle/world/diagonal_ground.dart`), the reference the tests check; the drawing order sits in the alpha of the page's terrain texture (`terrainPagePixels`).
+- **The shader.** The terrain texture of a page holds one cell more on each side (`terrainPageBorder`), so the flanks of a corner are there at a page's edge. The tiles' coordinates do not change, so the fog's texture keeps its size. Where a cell spans more than a pixel, the shader reads the 3 × 3 cells with `texelFetch`; it fades into the filtered sample from 1 to 2 cells a pixel, and uses the filtered sample alone beyond that.
+- The cut is smoothed over one pixel. The sides of the cells are now sharp; before, they were blurred over a cell.
+- **Angles other than 45°.** At 2:1 or 3:2, a boundary is flat runs joined by 45° cuts. That meets the issue's criterion, but on the wide roads of la_trinite it still reads as steps (Q-MAP-33).
+
+### Frame time
+M7.13's benchmark is not built yet, so this is the mean frame interval in headless Chromium on SwiftShader: la_trinite at cell (1100, 800), 15 s a view, 3 runs before and 2 after.
+
+| View | Before | After | Change |
+|---|---|---|---|
+| Top-down | 99.7 ms | 104.0 ms | +4 % |
+| Zoomed in | 96.7 ms | 98.5 ms | +2 % |
+| From the unit | 340.7 ms | 359.2 ms | +5 % |
+
+Two runs of one build differ by up to 7 %, and SwiftShader shades on the CPU, so the check on a device stays with M7.13.
+
+### Bridges
+- A bridge's cells are one cell wide: a 4-connected stair along the road's centre line, over the water only (the import's `cellsAlong`). The road at its two ends is 2 to 6 cells wide.
+- So `bridgeSlab` makes the slab as wide as the band its cells form: one cell (2 m) when straight, 1.7 cells at 45°, 2.1 at 2:1. It covers the centre of every cell, where units stand at the deck's height (`TerrainSurface`, unchanged).
+- Making it as wide as the road at its ends needs the road's width in the map (Q-MAP-33).
+- A bridge is drawn whole, in the chunk of the cell nearest its middle (`objectChunks`), so a bridge across two chunks is still one slab: 24 vertices, where it had 20 for each cell.
+
+### Pictures
+Taken from web builds in profile mode. A throwaway entry, not committed, feeds the real `BattlePage` an in-memory host: the blue commander at the cell given in the URL (`?map=&cx=&cy=&hx=&hy=`), with sight 400 m, and the blue HQ. *Before* is the build of phase 1, which draws the same as before the session; *after* is the build of phase 3. Chromium ran on SwiftShader under Xvfb at 1,400 × 900, with `--disable-dev-shm-usage`: the container's `/dev/shm` holds 64 MB, and without that flag the GPU process runs out of memory after a load or two of la_trinite.
+
+**The ground.** On `mesnil_au_grain`, at cell (75, 75): the stream, and a road at about 2:1. Shown top-down as the battle opens, zoomed in, zoomed out, and from the commander:
+
+| | Before | After |
+|---|---|---|
+| Top-down | ![](../screenshots/m7-35/mesnil-top-before.png) | ![](../screenshots/m7-35/mesnil-top-after.png) |
+| Near | ![](../screenshots/m7-35/mesnil-near-before.png) | ![](../screenshots/m7-35/mesnil-near-after.png) |
+| Far | ![](../screenshots/m7-35/mesnil-far-before.png) | ![](../screenshots/m7-35/mesnil-far-after.png) |
+| From the commander | ![](../screenshots/m7-35/mesnil-unit-before.png) | ![](../screenshots/m7-35/mesnil-unit-after.png) |
+
+On `la_trinite`: a wide road at 45° (cell (1100, 800)); roads at shallow angles across the edge of two pages, x = 1024 (cell (1024, 876)), near and from far; and a river bank (cell (1110, 668)). Neither map has a lake, so the river banks stand in for a shore.
+
+| | Before | After |
+|---|---|---|
+| Road at 45° | ![](../screenshots/m7-35/la-trinite-road-45-before.png) | ![](../screenshots/m7-35/la-trinite-road-45-after.png) |
+| Shallow roads at a page edge, near | ![](../screenshots/m7-35/la-trinite-roads-shallow-near-before.png) | ![](../screenshots/m7-35/la-trinite-roads-shallow-near-after.png) |
+| Page edge, far | ![](../screenshots/m7-35/la-trinite-page-edge-far-before.png) | ![](../screenshots/m7-35/la-trinite-page-edge-far-after.png) |
+| River bank, near | ![](../screenshots/m7-35/la-trinite-river-near-before.png) | ![](../screenshots/m7-35/la-trinite-river-near-after.png) |
+| River bank, from the commander | ![](../screenshots/m7-35/la-trinite-river-unit-before.png) | ![](../screenshots/m7-35/la-trinite-river-unit-after.png) |
+
+**Bridges.** `mesnil_au_grain` has none. The commander stands on the road at one end of the bridge:
+- la_trinite's twin bridges, 21 and 22 cells, at cell (1175, 621);
+- saint_lo_1km's bridge at 45°, at cell (281, 268);
+- saint_lo_1km's bridge at about 2:1, at cell (166, 81).
+
+| | Before | After |
+|---|---|---|
+| la_trinite, twin bridges, near | ![](../screenshots/m7-35/la-trinite-bridges-near-before.png) | ![](../screenshots/m7-35/la-trinite-bridges-near-after.png) |
+| la_trinite, twin bridges, from the commander | ![](../screenshots/m7-35/la-trinite-bridges-unit-before.png) | ![](../screenshots/m7-35/la-trinite-bridges-unit-after.png) |
+| saint_lo_1km, 45° | ![](../screenshots/m7-35/saint-lo-bridge-45-near-before.png) | ![](../screenshots/m7-35/saint-lo-bridge-45-near-after.png) |
+| saint_lo_1km, 2:1 | ![](../screenshots/m7-35/saint-lo-bridge-2to1-near-before.png) | ![](../screenshots/m7-35/saint-lo-bridge-2to1-near-after.png) |
+
+What they show:
+- **Edges.** Before, every road, river bank and stream edge is a stair of cells blurred over a cell. After, the edges at 45° are straight lines and the cells' sides are sharp. Shallow angles are flat runs joined by 45° cuts.
+- **Page edges.** There is no seam at a page edge, near or far.
+- **Bridges.** Before, a bridge at an angle is a stair of blocks, one for each cell; la_trinite's twin bridges show their one-cell jogs as notches. After, each bridge is one slab. The twin bridges are two straight slabs side by side, at the slight angle of their cells.
+- **Width.** A slab is narrower than the road at its ends: 2 to 4 m, against a road of 4 to 12 m.
