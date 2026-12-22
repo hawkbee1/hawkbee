@@ -25,8 +25,37 @@ The designer's MVP ticket (gtd #625), 2026-12-22: the colours are too pastel for
 - Under the fog's shade and each weather's haze, the pairs stay above the floor the log reports.
 
 ### Phase 2: pictures
+**Status:** Done
 **Scope:** before and after on `mesnil_au_grain` (fields, stream, wood) and a town of `la_trinite`, top-down and from a unit; clear weather and fog.
 **Acceptance criteria:** the pictures are in `docs/battle_team/screenshots/m7-34/`, taken by the agent from a web build (`agent-workflow.md` §6), or the launch steps are in the log for the owner.
 
 ### Phase 3: docs
 **Scope:** this log with the old and new colours and the contrast table; the README row.
+
+## Session log
+
+### Pictures
+Taken from a web build: a throwaway entry, not committed, feeds the real `BattlePage` an in-memory host (the blue commander, sight 400 m so that the ground around it is lit, and the blue HQ), built twice in profile mode, once with the old `terrainColors` and once with the new ones; Chromium on SwiftShader under Xvfb, 1,400 × 900. The entry moves the commander to the nearest cell with no building within 16 m and no water within 4 m: in la_trinite's town a unit placed at random stands inside a building and sees nothing, and the whole view is greyed by the fog of war.
+
+`mesnil_au_grain`, in the field west of the stream, by the road and the corner of the wood. Top-down as the battle opens, then zoomed out to the whole map, then from the commander (the eye button, turned east with four presses of E):
+
+| | Before | After |
+|---|---|---|
+| Top-down | ![](../screenshots/m7-34/mesnil-top-clear-before.png) | ![](../screenshots/m7-34/mesnil-top-clear-after.png) |
+| Whole map | ![](../screenshots/m7-34/mesnil-wide-clear-before.png) | ![](../screenshots/m7-34/mesnil-wide-clear-after.png) |
+| From the commander | ![](../screenshots/m7-34/mesnil-unit-clear-before.png) | ![](../screenshots/m7-34/mesnil-unit-clear-after.png) |
+| From the commander, fog | ![](../screenshots/m7-34/mesnil-unit-fog-before.png) | ![](../screenshots/m7-34/mesnil-unit-fog-after.png) |
+
+`la_trinite`, at the river bend south of the town (2,290 m east, 1,360 m south): grass, a road, the river and the town's buildings; the ground the commander cannot see is shaded by the fog of war. From the commander, facing the houses:
+
+| | Before | After |
+|---|---|---|
+| Top-down | ![](../screenshots/m7-34/la-trinite-top-clear-before.png) | ![](../screenshots/m7-34/la-trinite-top-clear-after.png) |
+| From the commander | ![](../screenshots/m7-34/la-trinite-unit-clear-before.png) | ![](../screenshots/m7-34/la-trinite-unit-clear-after.png) |
+
+What they show:
+- Before, the grass is a pale sage, the stream and the river a light blue close to the clear sky's, and the road a faint grey line. After, the grass is a strong green, the water a deep blue that stands apart from the grass and from the sky, and the road a dark line in both views.
+- Fog: in these views it changes only the sky. Its haze starts 1,500 m from the eye (`WeatherLook.hazeStartM`), past all of `mesnil_au_grain` (500 m) and past the ground in view at la_trinite, so the ground looks as it does in clear weather. La_trinite's pictures in fog showed the same, and are not kept.
+- The ground under the fog of war (never seen) looks much the same before and after: the shade dominates it.
+- La_trinite's town shows little street ground: its buildings cover nearly all of it, from above and from a unit's eyes. The street colour is mostly seen between blocks, under the fog of war's shade.
+
