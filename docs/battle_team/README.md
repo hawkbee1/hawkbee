@@ -133,7 +133,7 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.31](sessions/m7-31-fire-range-camouflage.md) | Firing costs 5 AP, ranges and sight fit the moves, camouflage | `battle_team` (plan, data, app), `battle_rules`, `battle_host`, `battle_client`, `backend/` (vendored copies) | M7.30 | done locally on `bt/m7-31-fire-range-camouflage` (decisions 266, 267, MAP-51); rebuild the hosts and the app, redeploy the functions |
 | [M7.32](sessions/m7-32-levels-and-sharing.md) | Unit levels from XP, commanders share money and units | `battle_team` (plan, data, app), `battle_rules`, `battle_protocol`, `battle_host`, `battle_client` | M7.31 | done locally on `main` (decisions 268 to 270); rebuild hosts and app together |
 | [M7.33](sessions/m7-33-unit-stats.md) | A unit's stats, from its name | `battle_team` (app) | none | done locally on `main`; rebuild the app |
-| [M7.34](sessions/m7-34-ground-colours.md) | Stronger ground colours | `battle_team` (app) | none | todo |
+| [M7.34](sessions/m7-34-ground-colours.md) | Stronger ground colours | `battle_team` (app) | none | done locally on `main`; rebuild the app |
 | [M7.35](sessions/m7-35-diagonal-ground.md) | Roads, bridges and rivers drawn on the diagonal | `battle_team` (app) | M7.34 | todo |
 | [M7.36](sessions/m7-36-kit-buildings-statues.md) | Buildings from the Toon Shooter kit, relics as statues | `battle_team` (app, `tool/models`) | M7.35; the designer picks the statue | todo |
 | [M7.37](sessions/m7-37-hq-start-area.md) | The HQ starts at a random place of its team's starting area | `battle_team` (plan, data), `battle_rules`, `battle_map`, `battle_host` | none | todo |
