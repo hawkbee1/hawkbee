@@ -16,6 +16,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: the colours are too pastel for
 ## Implementation Phases
 
 ### Phase 1: the contrast measure and the new colours
+**Status:** Done
 **Scope:** `terrainContrast` and its tests; new `terrainColors`.
 **Files touched:** `lib/battle/world/battle_space.dart`, a new `lib/battle/world/terrain_contrast.dart`, tests.
 **Acceptance criteria:**
