@@ -50,7 +50,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 - Frame time on `la_trinite` measured before and after, in the log.
 
 ### Phase 4: relics as statues
-**Status:** Todo
+**Status:** Done
 **Scope:** the statue, picked by the relic's id among the three (Q-REL-21), and its plinth in place of the pillar.
 **Files touched:** `lib/battle/world/scene_battle_world.dart`, `unit_model.dart` or a new model loader, tests through `FakeWorld` where the interface changed.
 **Acceptance criteria:** each relic is the statue on a plinth of its owner's colour, white for nobody's, changing on capture.
@@ -74,7 +74,11 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 - **Drawing.** Each chunk draws the kit models of the buildings whose middle cell is in it, as one instanced mesh per model part: the near model within 300 m of the eye (`kitNearM`), the far box beyond. `KitModels` (`kit_models.dart`, GPU) loads the 8 models and measures their footprint; `BattlePage` loads them as a tenth step.
 - **Deviation: destroyed buildings.** The plan said a destroyed building "loses its box today". It did not: the 3D world never read the delta layer. So `BattleWorld` gains `showDestroyed(cells)` (interface, then `FakeWorld`, then `SceneBattleWorld`). `BattleCubit` reads the cells of `ObjectDestroyed` into `BattleState.destroyed` when `worldVersion` changes. The view hands them on once for each change. The streamer drops the buildings standing there and makes their chunks again, with the chunks around them, where walls now face the gap.
 
-### Frame time
+### Relics (phase 4)
+- **The statue of a relic** is `relicStatueOf` (`lib/battle/world/relic_statues.dart`, pure Dart): the host's `relic-1`, `relic-2`… take the Zeus, Graf Salm and the Doryphoros in turn; another id picks by an FNV-1a hash, the same on every platform (Q-REL-21).
+- **Drawing.** `UnitModels` loads the three statues beside the HQ. A relic is a plinth 6 m wide and 2 m tall in its owner's colour (`teamColor`, white for nobody's), made again on capture as the pillar was, with its statue standing on it: near within 300 m of the eye (`statueNearM`), far beyond. The pillar is gone.
+- **Deviation: no capture ring.** The design said the plinth's top shows the capture radius "as the ring already does". The 3D world draws no capture ring today, and the client does not know the radius, so the plinth is only the plinth.
+
 This is the mean frame interval in headless Chromium on SwiftShader, as in M7.35, from profile web builds of the same throwaway entry. It covers two places on la_trinite, 15 s a view, 2 runs of each build. Cell (1100, 800) is M7.35's place. Cell (1340, 975) is the district with the most kit models.
 
 | Place | View | Before | After | Change |
