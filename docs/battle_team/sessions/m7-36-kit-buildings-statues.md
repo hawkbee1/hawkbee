@@ -29,7 +29,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 ## Implementation Phases
 
 ### Phase 1: the statue, proposed
-**Status:** Waiting for the owner to download the four statues (Sketchfab needs a login) as glTF into `inbox/statues/{zeus_artemision,graf_salm,doryphoros,nio_guardian}/`. The designer picked all four on 2026-12-26, one per relic, picked at map creation; assumed: seeded by the relic so it is stable on every load (Q- to write). Until they are there, build Phase 3. Sketchfab: d4876aa609304682945145debedfc77e (Zeus or Poseidon, SMK), db96e43147a54ef881aca1549435481e (Graf Salm, noe-3d), 2b213f98afa742a5880af130b4d4eddc (Doryphoros, SMK), bba1547659574d4fad26da6e6d00f77f (Nio guardian, Mia), all CC0.
+**Status:** Waiting for the owner to download the four statues (Sketchfab needs a login) as glTF into `inbox/statues/{zeus_artemision,graf_salm,doryphoros,nio_guardian}/`. The designer picked all four on 2026-12-26, one per relic, picked at map creation; assumed: seeded by the relic so it is stable on every load (Q- to write). Phase 3 is done; Phase 4 waits for them. Sketchfab: d4876aa609304682945145debedfc77e (Zeus or Poseidon, SMK), db96e43147a54ef881aca1549435481e (Graf Salm, noe-3d), 2b213f98afa742a5880af130b4d4eddc (Doryphoros, SMK), bba1547659574d4fad26da6e6d00f77f (Nio guardian, Mia), all CC0.
 **Scope:** find, check and picture the CC0 statues; ask the designer; build the chosen one.
 **Files touched:** `assets_src/3d_models/<statue>/`, `tool/models/*`, `assets/3d_models/`.
 **Acceptance criteria:** the designer picked one. Its source, author and licence are in `SOURCES.md`. Near and far fit the `relic` budget.
@@ -41,7 +41,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 **Acceptance criteria:** every kit model used is within budget (`inspect.mjs`); `build.sh` rebuilds them.
 
 ### Phase 3: buildings drawn with the kit
-**Status:** Todo
+**Status:** Done
 **Scope:** the fitting rule; instancing per chunk; kit colours and roof pieces on the blocks.
 **Files touched:** `lib/battle/world/building_mesh.dart`, a new `lib/battle/world/kit_buildings.dart`, the streamer and `scene_battle_world.dart`, tests.
 **Acceptance criteria:**
@@ -58,3 +58,33 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 ### Phase 5: docs
 **Status:** Todo
 **Scope:** this log, with pictures in `docs/battle_team/screenshots/m7-36/`; the README row.
+
+## Session log
+
+### Buildings (phase 3)
+- **The rule** is pure Dart in `lib/battle/world/kit_buildings.dart`. `kitModelFor` takes a building's oriented bounds (`orientedBounds`, the former `bridgeSlab`, now used by bridges and buildings) and returns a model whose long side, filled to the outline, changes by a third at most on each side; the building's seed picks among the models that fit. `kitFill` stands the model on the lowest ground of the building's cells, scaled to the outline, and in height by the geometric mean of the two scales. `KitTown` holds, for each map, the kit model or the block of each building, the roof pieces, and the destroyed buildings.
+- **What fits.** On `la_trinite`, 516 of 3,721 buildings get a kit model: 173 small containers, 100 long ones, 145 each of `Structure_1` and `_3`, 109 of `_2` and 104 of `_4`. On `mesnil_au_grain`, one of its four buildings does. The others, town blocks and long farm sheds, are blocks.
+- **Blocks** take the kit's grey roofs over walls in its red, blue, green, yellow and teal (`kitLooks`, which replaces `buildingLooks`). One roof in three, picked by the seed, carries a water tank or pipes on its middle cell, at their own size or smaller to fit the roof.
+- **Drawing.** Each chunk draws the kit models of the buildings whose middle cell is in it, as one instanced mesh per model part: the near model within 300 m of the eye (`kitNearM`), the far box beyond. `KitModels` (`kit_models.dart`, GPU) loads the 8 models and measures their footprint; `BattlePage` loads them as a tenth step.
+- **Deviation: destroyed buildings.** The plan said a destroyed building "loses its box today". It did not: the 3D world never read the delta layer. So `BattleWorld` gains `showDestroyed(cells)` (interface, then `FakeWorld`, then `SceneBattleWorld`). `BattleCubit` reads the cells of `ObjectDestroyed` into `BattleState.destroyed` when `worldVersion` changes. The view hands them on once for each change. The streamer drops the buildings standing there and makes their chunks again, with the chunks around them, where walls now face the gap.
+
+### Frame time
+This is the mean frame interval in headless Chromium on SwiftShader, as in M7.35, from profile web builds of the same throwaway entry. It covers two places on la_trinite, 15 s a view, 2 runs of each build. Cell (1100, 800) is M7.35's place. Cell (1340, 975) is the district with the most kit models.
+
+| Place | View | Before | After | Change |
+|---|---|---|---|---|
+| (1100, 800) | Top-down | 114.1 ms | 112.4 ms | −2 % |
+| (1100, 800) | Zoomed in | 123.5 ms | 131.8 ms | +7 % |
+| (1100, 800) | From the unit | 399.7 ms | 403.7 ms | +1 % |
+| (1340, 975) | Top-down | 161.0 ms | 157.3 ms | −2 % |
+| (1340, 975) | Zoomed in | 172.9 ms | 169.3 ms | −2 % |
+| (1340, 975) | From the unit | 345.6 ms | 356.3 ms | +3 % |
+
+Two runs of one build differ by up to 10 % here, so no change can be told apart from the noise. The device check stays with M7.13.
+
+### Pictures
+They are in `docs/battle_team/screenshots/m7-36/`, named `<place>-<before|after>-<top|near|far|unit>.png`. *Before* is the build of phase 2, which draws buildings as M7.35 did; *after* is the build of phase 3. The throwaway entry is M7.35's (`?map=&cx=&cy=&hx=&hy=`), with `&d=x,y` added: the building on that cell is destroyed in the delta layer.
+- `la-trinite`: commander at (1340, 975), HQ at (1330, 975).
+- `la-trinite-destroyed`: commander at (1343, 962), the `Structure_2` building on (1348, 954) destroyed. `la-trinite-standing-after` is the same view with nothing destroyed. *Before* still draws the destroyed building as a block.
+- `mesnil-farm`: the one building of the farm that a kit model fits, at (92, 125). `mesnil-blocks`: the long sheds at the map's west edge, drawn as blocks.
+
