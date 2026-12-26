@@ -22,6 +22,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: HQ positions at the start shou
 ## Implementation Phases
 
 ### Phase 1: settings and areas
+**Status:** Done
 **Scope:** `hq_start` in `BattleSettings`; `StartAreas`.
 **Files touched:** `packages/battle_rules/lib/**` (settings), `packages/battle_map/lib/**`, tests.
 **Acceptance criteria:**
