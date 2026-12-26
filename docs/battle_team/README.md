@@ -135,7 +135,7 @@ Milestone: `apps/battle_team/plan/milestones/m7-client.md`. Sessions in the app 
 | [M7.33](sessions/m7-33-unit-stats.md) | A unit's stats, from its name | `battle_team` (app) | none | done locally on `main`; rebuild the app |
 | [M7.34](sessions/m7-34-ground-colours.md) | Stronger ground colours | `battle_team` (app) | none | done locally on `main`; rebuild the app |
 | [M7.35](sessions/m7-35-diagonal-ground.md) | Roads, bridges and rivers drawn on the diagonal | `battle_team` (app) | M7.34 | done locally on `main` (Q-MAP-33 for the designer); rebuild the app |
-| [M7.36](sessions/m7-36-kit-buildings-statues.md) | Buildings from the Toon Shooter kit, relics as statues | `battle_team` (app, `tool/models`) | M7.35; the designer picks the statue | todo |
+| [M7.36](sessions/m7-36-kit-buildings-statues.md) | Buildings from the Toon Shooter kit, relics as statues | `battle_team` (app, `tool/models`) | M7.35; the designer picks the statue | done locally on `main` (Q-REL-21 for the designer); rebuild the app |
 | [M7.37](sessions/m7-37-hq-start-area.md) | The HQ starts at a random place of its team's starting area | `battle_team` (plan, data), `battle_rules`, `battle_map`, `battle_host` | none | todo |
 | [M7.38](sessions/m7-38-voiteur-map.md) | The Voiteur map, 10 × 10 km on 1 × 1 km | `battle_map`, `battle_team` (app), hosts' compose | M7.37 | todo |
 

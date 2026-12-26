@@ -56,7 +56,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 **Acceptance criteria:** each relic is the statue on a plinth of its owner's colour, white for nobody's, changing on capture.
 
 ### Phase 5: docs
-**Status:** Todo
+**Status:** Done
 **Scope:** this log, with pictures in `docs/battle_team/screenshots/m7-36/`; the README row.
 
 ## Session log
@@ -97,4 +97,6 @@ They are in `docs/battle_team/screenshots/m7-36/`, named `<place>-<before|after>
 - `la-trinite`: commander at (1340, 975), HQ at (1330, 975).
 - `la-trinite-destroyed`: commander at (1343, 962), the `Structure_2` building on (1348, 954) destroyed. `la-trinite-standing-after` is the same view with nothing destroyed. *Before* still draws the destroyed building as a block.
 - `mesnil-farm`: the one building of the farm that a kit model fits, at (92, 125). `mesnil-blocks`: the long sheds at the map's west edge, drawn as blocks.
+- `relics`, from the build of phase 4: on `mesnil_au_grain`, commander at (125, 122), HQ at (125, 140), three relics added with `&r=x,y;x,y;x,y`: `relic-1` nobody's at (115, 112), the Zeus on a white plinth; `relic-2` blue's at (125, 110), Graf Salm on a blue plinth; `relic-3` red's at (135, 112), the Doryphoros on a yellow plinth (`red` is the second team, yellow in the palette). `relics-far` is zoomed out.
+- `relics-taken-before` and `-after`: the same place with `&take=45`, which sends a `TickUpdate` 45 s after sign-in where blue holds `relic-1`. Its plinth turns from white to blue, and the HUD counts blue 2, red 1.
 
