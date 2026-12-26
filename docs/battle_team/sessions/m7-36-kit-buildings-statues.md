@@ -29,16 +29,19 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 ## Implementation Phases
 
 ### Phase 1: the statue, proposed
+**Status:** Waiting for the four downloads in `inbox/statues/` (the designer picked all four candidates on 2026-12-26, one per relic at random)
 **Scope:** find, check and picture the CC0 statues; ask the designer; build the chosen one.
 **Files touched:** `assets_src/3d_models/<statue>/`, `tool/models/*`, `assets/3d_models/`.
 **Acceptance criteria:** the designer picked one. Its source, author and licence are in `SOURCES.md`. Near and far fit the `relic` budget.
 
 ### Phase 2: kit models
+**Status:** Done
 **Scope:** the `building` kind, the recipes, the lightened kit buildings.
 **Files touched:** `tool/models/*`, `assets_src/3d_models/toon_shooter_kit/`, `assets/3d_models/`, `pubspec.yaml`.
 **Acceptance criteria:** every kit model used is within budget (`inspect.mjs`); `build.sh` rebuilds them.
 
 ### Phase 3: buildings drawn with the kit
+**Status:** Todo
 **Scope:** the fitting rule; instancing per chunk; kit colours and roof pieces on the blocks.
 **Files touched:** `lib/battle/world/building_mesh.dart`, a new `lib/battle/world/kit_buildings.dart`, the streamer and `scene_battle_world.dart`, tests.
 **Acceptance criteria:**
@@ -47,9 +50,11 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 - Frame time on `la_trinite` measured before and after, in the log.
 
 ### Phase 4: relics as statues
+**Status:** Todo
 **Scope:** the statue and its plinth in place of the pillar.
 **Files touched:** `lib/battle/world/scene_battle_world.dart`, `unit_model.dart` or a new model loader, tests through `FakeWorld` where the interface changed.
 **Acceptance criteria:** each relic is the statue on a plinth of its owner's colour, white for nobody's, changing on capture.
 
 ### Phase 5: docs
+**Status:** Todo
 **Scope:** this log, with pictures in `docs/battle_team/screenshots/m7-36/`; the README row.
