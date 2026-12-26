@@ -29,7 +29,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 ## Implementation Phases
 
 ### Phase 1: the statue, proposed
-**Status:** Waiting for the four downloads in `inbox/statues/` (the designer picked all four candidates on 2026-12-26, one per relic at random)
+**Status:** Waiting for the owner to download the four statues (Sketchfab needs a login) as glTF into `inbox/statues/{zeus_artemision,graf_salm,doryphoros,nio_guardian}/`. The designer picked all four on 2026-12-26, one per relic, picked at map creation; assumed: seeded by the relic so it is stable on every load (Q- to write). Until they are there, build Phase 3. Sketchfab: d4876aa609304682945145debedfc77e (Zeus or Poseidon, SMK), db96e43147a54ef881aca1549435481e (Graf Salm, noe-3d), 2b213f98afa742a5880af130b4d4eddc (Doryphoros, SMK), bba1547659574d4fad26da6e6d00f77f (Nio guardian, Mia), all CC0.
 **Scope:** find, check and picture the CC0 statues; ask the designer; build the chosen one.
 **Files touched:** `assets_src/3d_models/<statue>/`, `tool/models/*`, `assets/3d_models/`.
 **Acceptance criteria:** the designer picked one. Its source, author and licence are in `SOURCES.md`. Near and far fit the `relic` budget.
