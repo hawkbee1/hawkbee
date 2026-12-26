@@ -30,6 +30,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: HQ positions at the start shou
 - On a square map with 4 teams, the four bands meet only in their corner squares; with 5 teams, the areas are circles around the 5 points.
 
 ### Phase 2: the shared place test
+**Status:** Done
 **Scope:** the start placer's test moved to the library; `place_starts` and `check_starts` on it.
 **Files touched:** `packages/battle_map/lib/src/import/start_points.dart`, a new `lib/src/start_place.dart`, `bin/place_starts.dart`, `bin/check_starts.dart`, tests.
 **Acceptance criteria:** `place_starts` on the five 3 × 2 km import files prints the same points as before.
