@@ -29,10 +29,10 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 ## Implementation Phases
 
 ### Phase 1: the statue, proposed
-**Status:** Waiting for the owner to download the four statues (Sketchfab needs a login) as glTF into `inbox/statues/{zeus_artemision,graf_salm,doryphoros,nio_guardian}/`. The designer picked all four on 2026-12-26, one per relic, picked at map creation; assumed: seeded by the relic so it is stable on every load (Q- to write). Phase 3 is done; Phase 4 waits for them. Sketchfab: d4876aa609304682945145debedfc77e (Zeus or Poseidon, SMK), db96e43147a54ef881aca1549435481e (Graf Salm, noe-3d), 2b213f98afa742a5880af130b4d4eddc (Doryphoros, SMK), bba1547659574d4fad26da6e6d00f77f (Nio guardian, Mia), all CC0.
-**Scope:** find, check and picture the CC0 statues; ask the designer; build the chosen one.
+**Status:** Done
+**Scope:** find, check and picture the CC0 statues; ask the designer; build the chosen ones.
 **Files touched:** `assets_src/3d_models/<statue>/`, `tool/models/*`, `assets/3d_models/`.
-**Acceptance criteria:** the designer picked one. Its source, author and licence are in `SOURCES.md`. Near and far fit the `relic` budget.
+**Acceptance criteria:** the designer picked the statues. Their source, author and licence are in `SOURCES.md`. Near and far fit the `relic` budget.
 
 ### Phase 2: kit models
 **Status:** Done
@@ -51,7 +51,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 
 ### Phase 4: relics as statues
 **Status:** Todo
-**Scope:** the statue and its plinth in place of the pillar.
+**Scope:** the statue, picked by the relic's id among the three (Q-REL-21), and its plinth in place of the pillar.
 **Files touched:** `lib/battle/world/scene_battle_world.dart`, `unit_model.dart` or a new model loader, tests through `FakeWorld` where the interface changed.
 **Acceptance criteria:** each relic is the statue on a plinth of its owner's colour, white for nobody's, changing on capture.
 
@@ -60,6 +60,12 @@ The designer's MVP ticket (gtd #625), 2026-12-22: draw buildings and relics in 3
 **Scope:** this log, with pictures in `docs/battle_team/screenshots/m7-36/`; the README row.
 
 ## Session log
+
+### Statues (phase 1)
+- **Picked by the designer** on 2026-12-26, one per relic, all CC0 scans of casts on Sketchfab: the Zeus or Poseidon of the Artemision and the Doryphoros (SMK, National Gallery of Denmark), and Graf Salm (noe-3d.at). Which relic gets which is Q-REL-21. The Nio temple guardian (Minneapolis Institute of Art) was picked too, then dropped the same day: the scan is a front shell, open behind, so from behind most of it is not drawn.
+- **`tool/models/statue.mjs`.** `source` keeps only a download's geometry, compressed with meshopt: 0.7 to 2.2 MB in `assets_src/3d_models/<statue>/statue.glb` for 6 to 130 MB downloaded. The recipe: one white material (plaster), 12 m tall on the origin, facing +Z as the scans do; near 4,000 triangles with smooth normals creased at 60°, far 300 shaded flat. `inspect.mjs` has the `relic` budget, which all six files fit.
+- **Sizes:** the Zeus 12.8 × 12 × 3.0 m (its arms spread), Graf Salm 5.0 × 12 × 3.3, the Doryphoros 4.2 × 12 × 4.4. Graf Salm and the Doryphoros keep the small base of their cast.
+- **Pictures** `statue-<statue>.png`: near above, far below; front, right, back, top. They are a software render of the built models with back faces culled, not the game's.
 
 ### Buildings (phase 3)
 - **The rule** is pure Dart in `lib/battle/world/kit_buildings.dart`. `kitModelFor` takes a building's oriented bounds (`orientedBounds`, the former `bridgeSlab`, now used by bridges and buildings) and returns a model whose long side, filled to the outline, changes by a third at most on each side; the building's seed picks among the models that fit. `kitFill` stands the model on the lowest ground of the building's cells, scaled to the outline, and in height by the geometric mean of the two scales. `KitTown` holds, for each map, the kit model or the block of each building, the roof pieces, and the destroyed buildings.
