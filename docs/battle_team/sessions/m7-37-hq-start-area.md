@@ -36,6 +36,8 @@ The designer's MVP ticket (gtd #625), 2026-12-22: HQ positions at the start shou
 **Acceptance criteria:** `place_starts` on the five 3 × 2 km import files prints the same points as before.
 
 ### Phase 3: the draw in the host
+**Status:** Done
+**Built:** the draw uses its own `XorshiftRandom(seed ^ _hqDrawSalt)`, not the battle's random, so the 200 draws of a fixture map do not shift later rolls; `SharedMap.startGround` labels the push parts once per map; relics on islands are left out of the reach test. Recovery always restores a snapshot, so it never draws. No `fine` log: the host core has no logger (only the CLI's mason_logger). On `mesnil_au_grain` the whole west band lies behind the river (columns 33–57), where no pushed relic goes: the west HQ always takes its starting point; la_trinite's east band has no valid cell either, charezier's west 1,955 of 150,000 (for the designer, in phase 4). The draw is tested on `vieux` instead; the fog fixture `plain` puts its HQs on its points.
 **Scope:** `Battle.start` draws the HQs; recovery keeps them.
 **Files touched:** `packages/battle_host/lib/src/core/battle.dart`, tests.
 **Acceptance criteria:**
