@@ -43,6 +43,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a map of the 10 × 10 km aroun
 - `check_starts` prints a push cost from each HQ to each relic. The README says what the ground left.
 
 ### Phase 3: in the game
+**Status:** Done
 **Scope:** the app's assets; a host that serves the map; a battle on it with the owner's agreement.
 **Files touched:** `apps/battle_team/pubspec.yaml`, the compose or playtest files, `docs/battle_team/playtest.md`.
 **Acceptance criteria:** the app lists the map as bundled; a host loads it; a battle on it shows the map (a screenshot from the web build, or the owner's).
