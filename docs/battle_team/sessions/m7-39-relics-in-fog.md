@@ -39,7 +39,7 @@ Q-REL-22 holds what is assumed: a relic shows while the section sees the ground 
 ## Implementation Phases
 
 ### Phase 1: the wire
-**Status:** Todo
+**Status:** Done
 **Scope:** `TickUpdate.relicsGone`, both codecs, samples.
 **Files touched:** `packages/battle_protocol/lib/src/messages.dart`, `lib/src/codec/wire_messages.dart`, tests, `test/fixtures/v3`.
 **Acceptance criteria:** a `TickUpdate` with `relicsGone` round-trips in JSON and binary; one without it encodes as before apart from what the new field costs.
