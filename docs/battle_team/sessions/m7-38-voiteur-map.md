@@ -70,6 +70,6 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a map of the 10 × 10 km aroun
 - **A battle**, with the owner's agreement: `vt-my5nav5b-1`, in its own war `vt-my5nav5b` with new accounts for blue and red (`vt-*@battleteam.local`), so the test war is untouched. Host `voiteur-local` claimed it, run from the checkout in `factory1` (port 8092, data in `packages/battle_host/build/voiteur`); it stops with the session that started it, and the rebuilt `host-saint-lo` takes the battle once the lease runs out. Seen from the web build as blue: [the map](../screenshots/m7-38/battle-map.png), the Seille, the woods and Voiteur's blocks; [blue's HQ](../screenshots/m7-38/battle-hq-near.png), drawn by M7.37 inside the wood west of the Seille.
 
 ### What the owner rebuilds
-- **Host images**, from a pushed checkout: `docker/prepare.sh` with `voiteur` among the maps, `docker build`, then the compose hosts up again (`playtest.md`). The image also carries M7.37's HQ draw. No wire change.
+- **Host images**: `battle_team/update_local_battle_host.sh` from the `dockers` repository on the laptop, which pulls hawkbee and its submodules, stages every map (`voiteur` added to its list), builds the image and restarts both hosts. The image also carries M7.37's HQ draw, whose required `hq_start` setting old snapshots lack: end the battles started before M7.37 first. No wire change.
 - **The app**, for the new map asset.
 - **Q-MAP-32** waits for the designer.
