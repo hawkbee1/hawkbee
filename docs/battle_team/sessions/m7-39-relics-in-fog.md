@@ -55,7 +55,7 @@ Q-REL-22 holds what is assumed: a relic shows while the section sees the ground 
 - A relic event in the battle log reaches only the sections Q-REL-22 names; the countdown and the relic alert reach every section they did.
 
 ### Phase 3: client and app
-**Status:** Todo
+**Status:** Done
 **Scope:** `HeldView`, the AI player's view, the status strip, the decision 237 test.
 **Files touched:** `packages/battle_client/lib/src/held_view.dart`, `lib/src/agent/model_view.dart`, tests; `apps/battle_team/lib/alerts/**`, `lib/l10n/arb/*`, tests.
 **Acceptance criteria:**
