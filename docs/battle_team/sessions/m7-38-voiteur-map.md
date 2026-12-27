@@ -49,4 +49,27 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a map of the 10 × 10 km aroun
 **Acceptance criteria:** the app lists the map as bundled; a host loads it; a battle on it shows the map (a screenshot from the web build, or the owner's).
 
 ### Phase 4: docs
+**Status:** Done
 **Scope:** this log; the README row; what the owner rebuilds (host images, app).
+
+## Session log
+
+### The shrink factors (phase 1)
+- **`ImportSpec`** reads `shrink` and `height_shrink` (both 1 when absent). `fetch_map_sources` fetches `width × cell_size_m × shrink` of ground; the importer puts a real point at `(real − origin) / (cell_size_m × shrink)`, samples one height per cell and divides it by `height_shrink`, draws lines at their real `width_m` around the shrunk centre line, and shrinks areas, buildings and points.
+- **Tests** (`map_import_test.dart`, `map_sources_test.dart`, `import_spec_test.dart`): a point 1,000 m east of the origin lands on cell 50, a 6 m road is 3 cells wide, 412.3 m becomes 137.4 m. `vieux` and `charezier` re-import byte for byte without the factors.
+
+### The map (phase 2)
+- **`voiteur`**: 500 × 500 cells of 2 m, centred on the OpenStreetMap place node of Voiteur, data and heights of 2026-12-27, built from its import file with no correction by hand. Its section in `battle_map`'s `maps/README.md` gives the ground's shares, the heights (74 to 199 m, a third of 223 to 598 m) and the push costs of both HQs to each relic.
+- **Deviation: bridges.** Shrunk ten times, a river's band swallows the short road ways on either side of a crossing, so a bridge stopped in the water. A bridge now follows the road's ways until the road leaves the river's band, and holds each cell once (13 bridges, up to 31 cells long; 8 crossings of minor roads and tracks that run inside the band are left without one). The five 3 × 2 km maps import byte for byte as before.
+- **Rivers.** No river around Voiteur has a `width` tag; the import file gives the Seille and its tributaries 10 m and the mill races 4 m, not the 20 m of the other maps.
+- **Heights.** Slopes are 10/3 times steeper than real. A mean over 3 × 3 cells was kept: 17 % of the edges are too steep for wheeled units, against 18 % with no mean and 16 % with 5 × 5. Pushed relics reach 52 % of the map; the wooded escarpment in the south-east third is out of their reach, so the east HQ stands at its foot. Written into Q-MAP-32 for the designer: are those slopes wanted, or should heights be divided by more than 3?
+
+### In the game (phase 3)
+- **The app** bundles `maps/built/voiteur` (`pubspec.yaml` assets; `map_assets_test.dart` lists it).
+- **The hosts.** `host-saint-lo` and its spare serve `voiteur` (`battle_host` `docker/compose.yaml`), and `docs/battle_team/playtest.md` stages it with the other maps.
+- **A battle**, with the owner's agreement: `vt-my5nav5b-1`, in its own war `vt-my5nav5b` with new accounts for blue and red (`vt-*@battleteam.local`), so the test war is untouched. Host `voiteur-local` claimed it, run from the checkout in `factory1` (port 8092, data in `packages/battle_host/build/voiteur`); it stops with the session that started it, and the rebuilt `host-saint-lo` takes the battle once the lease runs out. Seen from the web build as blue: [the map](../screenshots/m7-38/battle-map.png), the Seille, the woods and Voiteur's blocks; [blue's HQ](../screenshots/m7-38/battle-hq-near.png), drawn by M7.37 inside the wood west of the Seille.
+
+### What the owner rebuilds
+- **Host images**, from a pushed checkout: `docker/prepare.sh` with `voiteur` among the maps, `docker build`, then the compose hosts up again (`playtest.md`). The image also carries M7.37's HQ draw. No wire change.
+- **The app**, for the new map asset.
+- **Q-MAP-32** waits for the designer.
