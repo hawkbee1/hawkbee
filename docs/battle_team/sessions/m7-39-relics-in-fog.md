@@ -45,7 +45,7 @@ Q-REL-22 holds what is assumed: a relic shows while the section sees the ground 
 **Acceptance criteria:** a `TickUpdate` with `relicsGone` round-trips in JSON and binary; one without it encodes as before apart from what the new field costs.
 
 ### Phase 2: the host
-**Status:** Todo
+**Status:** Done
 **Scope:** `SectionSight.relics`, the views, the stream, the log's visibility; recorded streams.
 **Files touched:** `packages/battle_host/lib/src/fog/fog_of_war.dart`, `lib/src/stream/section_views.dart`, `lib/src/stream/update_stream.dart`, tests, `tool/streams`, `packages/battle_client/test/fixtures/streams`.
 **Acceptance criteria:**
