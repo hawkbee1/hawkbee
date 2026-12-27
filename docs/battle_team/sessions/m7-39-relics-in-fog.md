@@ -64,5 +64,32 @@ Q-REL-22 holds what is assumed: a relic shows while the section sees the ground 
 - In the app, a relic gone from sight is no longer drawn, counted in the strip or offered in the place menu.
 
 ### Phase 4: docs
-**Status:** Todo
+**Status:** Done
 **Scope:** this log; the README row; READMEs of `battle_protocol` and `battle_client` where they say every relic is known; `docs/battle_team/playtest.md` if it says so. The hosts and the app are rebuilt together (wire change).
+
+## Session log
+
+### The wire (phase 1)
+- **`TickUpdate.relicsGone`** (`battle_protocol`): the relics gone out of the section's sight, by ID, after `relics` in both codecs (`relics_gone`). Protocol 3 changed in place; the host message fixtures of `test/fixtures/v3` were written again, with a new sample `tick_relic_gone`.
+- An empty tick is 20 bytes, one more than before; the test that caps it now allows 20, and `plan/stack/03-networking.md` says so.
+
+### The host (phase 2)
+- **`SectionSight.relics`** (`FogOfWar._build`) holds the relics on ground that one of the section's units on the field, its team's units (the HQ) or a reporting scout of its team sees (`_seesRelic`: within the observer's reach, then the ground line of decision 246, `seesGround` from the observer's cell). Allies' units do not count.
+- **Staleness.** Every section's sight goes stale when a relic moves, comes or leaves (`_relicCells`). A unit near a change of the world now makes its sections stale even when it saw no unit.
+- **The stream.** The whole view lists only the relics in sight. An update sends a relic that came into sight or changed, and puts in `relicsGone` those sent before and no longer seen.
+- **The battle log.** `knows` treats a relic ID like a unit ID (known before or after); other IDs that are not units stay known (the world's objects). `RelicCaptured` also goes to the team that took the relic and the team that lost it, `CaptureLost` to its team, `RelicLost` to its owner. A relic's moves and crushes follow the existing `seen` rule.
+- **Tests.** In `fog_of_war_test.dart`: no relic far away; a unit, its team's HQ and a radio-relayed scout show a relic, an ally does not; a relic that moves; an object destroyed in the line. The randomized "fresh fog" comparison now checks relics too. In `update_stream_test.dart`: a relic comes into a view whole and leaves by ID; the relic events by Q-REL-22; the checker of every message refuses a relic view out of sight.
+- **Deviation.** The re-recorded streams went into `battle_client`'s fixtures with phase 3, not phase 2, so that each commit of `battle_client` passes its tests.
+
+### Client and app (phase 3)
+- **`HeldView`** removes `relicsGone`.
+- **The AI player's view.** The list is headed "Relics in sight", says "Relics in sight: none. Explore the map to find them." when empty, and the rules text says that relics hide in the fog of war.
+- **The app.** The status strip's title is "Relics in sight" / "Reliques en vue" and counts only those; the scene already drops a relic missing from the snapshot. `FakeWorld` records the relics shown, and a decision 237 test (`battle_view_fog_test.dart`) checks that a relic gone out of sight is no longer drawn or counted. The strip's widget test now scrolls: in French the longer title puts the strip on two lines of the test font.
+- Not changed: the orders (Q-REL-22), the place menu and the order planner, which already work only on the relics in the snapshot.
+
+### What the owner rebuilds
+The wire changed: rebuild the hosts (`dockers battle_team/update_local_battle_host.sh`) and the app together. No Appwrite function reads tick updates, so none needs redeploying.
+
+### For the designer
+Q-REL-22 (what shows a relic, what stays known, orders, log) and Q-REL-23 (relics start at the same points every battle, and the app's map files list them).
+
