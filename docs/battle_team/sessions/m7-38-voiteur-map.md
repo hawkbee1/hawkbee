@@ -35,6 +35,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a map of the 10 × 10 km aroun
 - An import file without the factors gives the same source map as before, byte for byte.
 
 ### Phase 2: the map
+**Status:** Done
 **Scope:** `maps/source/voiteur/import.yaml`, the fetch, the import, the starting points, the build.
 **Files touched:** `packages/battle_map/maps/source/voiteur/`, `maps/built/voiteur/`, `maps/README.md`.
 **Acceptance criteria:**
