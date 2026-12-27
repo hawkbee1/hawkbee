@@ -27,6 +27,7 @@ The designer's MVP ticket (gtd #625), 2026-12-22: a map of the 10 × 10 km aroun
 ## Implementation Phases
 
 ### Phase 1: the shrink factors
+**Status:** Done
 **Scope:** `shrink` and `height_shrink` in `ImportSpec`; fetch, positions, heights and widths; tests.
 **Files touched:** `packages/battle_map/lib/src/import/**`, `bin/fetch_map_sources.dart`, `bin/import_map.dart`, tests.
 **Acceptance criteria:**
