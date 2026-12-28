@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:battle_backend/battle_backend.dart';
 import 'package:create_battle/main.dart' as function;
 import 'package:dart_appwrite/dart_appwrite.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:test/test.dart';
 
 class _Request {
@@ -67,8 +68,16 @@ void main() {
       );
 
       expect(planned['status'], 'planned');
-      expect(planned['seed'], 3);
       expect(started['status'], 'running');
+      // The seed only in the seeds table, which no client reads.
+      expect(planned, isNot(contains('seed')));
+      expect(started, isNot(contains('seed')));
+      expect(
+        SeedRow.fromData(
+          (await wars.rows.get(AppwriteIds.battleSeedsTableId, 'b-1'))!,
+        ).seed,
+        3,
+      );
     });
 
     test('COMBAT-02 UNIT-44 a testing battle carries its settings', () async {

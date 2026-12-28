@@ -71,7 +71,6 @@ void main() {
           id: 'b-1',
           warId: 'w-1',
           mapId: 'valley',
-          seed: 1,
           status: BattleStatus.ended,
           teams: {
             'red': [red],

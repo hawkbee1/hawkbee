@@ -105,9 +105,12 @@ enum BattleStatus {
 }
 
 /// {@template battle_row}
-/// A battle of a war: its map and seed, its own settings, its status, its
-/// teams once it starts (team ID to section IDs), the host that runs it (its
+/// A battle of a war: its map, its own settings, its status, its teams once
+/// it starts (team ID to section IDs), the host that runs it (its
 /// placement), its winner and its result once it ends.
+///
+/// Every signed-in account reads these rows, so its seed is not here but in
+/// a [SeedRow].
 /// {@endtemplate}
 final class BattleRow {
   /// {@macro battle_row}
@@ -115,7 +118,6 @@ final class BattleRow {
     required this.id,
     required this.warId,
     required this.mapId,
-    required this.seed,
     this.settings = const {},
     this.status = BattleStatus.planned,
     this.teams = const {},
@@ -125,7 +127,8 @@ final class BattleRow {
     this.statsDone = false,
   });
 
-  /// The battle [data] holds, with its row ID [id].
+  /// The battle [data] holds, with its row ID [id]. A row written before
+  /// the seeds moved out still holds a `seed`: it is not read.
   ///
   /// Throws a [FormatException] for data that is not a battle's.
   factory fromData(String id, RowData data) {
@@ -135,7 +138,6 @@ final class BattleRow {
       id: id,
       warId: _as<String>(data, 'war_id'),
       mapId: _as<String>(data, 'map_id'),
-      seed: _as<int>(data, 'seed'),
       settings: _settings(_as<String?>(data, 'settings')),
       status:
           BattleStatus.values.asNameMap()[_as<String>(data, 'status')] ??
@@ -165,9 +167,6 @@ final class BattleRow {
 
   /// Its map.
   final String mapId;
-
-  /// The seed of its random.
-  final int seed;
 
   /// The settings this battle overrides, in the shape of `battle.yaml`
   /// (decisions 172, 238): `{'ap': {'recovery_delay_s': 1}}`. Empty for a
@@ -206,7 +205,6 @@ final class BattleRow {
     id: id,
     warId: warId,
     mapId: mapId,
-    seed: seed,
     settings: settings,
     status: status ?? this.status,
     teams: teams ?? this.teams,
@@ -220,7 +218,6 @@ final class BattleRow {
   RowData toData() => {
     'war_id': warId,
     'map_id': mapId,
-    'seed': seed,
     'settings': settings.isEmpty ? null : jsonEncode(settings),
     'status': status.name,
     'teams': jsonEncode(teams),
@@ -603,4 +600,27 @@ final class HostRow {
     'address': address,
     'seen_at': seenAt.toUtc().toIso8601String(),
   };
+}
+
+/// {@template seed_row}
+/// The seed of a battle's random, by battle ID: every random draw of the
+/// battle comes from it (stack decision 1), so with it and the order of the
+/// log a player could foresee the draws. Its table grants no client any
+/// permission: only the host that runs the battle and the functions that
+/// plan it and seat its newcomers (decision 211) read it.
+/// {@endtemplate}
+final class SeedRow {
+  /// {@macro seed_row}
+  const new({required this.seed});
+
+  /// The seed [data] holds.
+  ///
+  /// Throws a [FormatException] for data that is not a seed's.
+  factory fromData(RowData data) => SeedRow(seed: _as<int>(data, 'seed'));
+
+  /// The seed.
+  final int seed;
+
+  /// The row's data.
+  RowData toData() => {'seed': seed};
 }

@@ -38,8 +38,14 @@ abstract final class AppwriteIds {
   /// Wars (SOC-16).
   static const warsTableId = 'bt_wars';
 
-  /// Battles of the wars.
+  /// Battles of the wars. Every signed-in account reads it, so it holds
+  /// nothing hidden: a battle's seed is in [battleSeedsTableId].
   static const battlesTableId = 'bt_battles';
+
+  /// The seed of each battle's random, by battle ID. No client reads it:
+  /// with the seed, a player could foresee the battle's draws. Only the
+  /// hosts and the functions do.
+  static const battleSeedsTableId = 'bt_battle_seeds';
 
   /// Sections of the wars: each player's, with what it keeps.
   static const sectionsTableId = 'bt_sections';

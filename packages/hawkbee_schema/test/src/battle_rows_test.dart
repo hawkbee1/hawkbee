@@ -46,7 +46,6 @@ void main() {
         id: 'b-1',
         warId: 'w-1',
         mapId: 'valley',
-        seed: 7,
         status: BattleStatus.ended,
         teams: {
           'team-1': ['s-1'],
@@ -92,12 +91,7 @@ void main() {
         BattleRow.fromData(
           'b-2',
           stored(
-            const BattleRow(
-              id: 'b-2',
-              warId: 'w-1',
-              mapId: 'valley',
-              seed: 1,
-            ).toData(),
+            const BattleRow(id: 'b-2', warId: 'w-1', mapId: 'valley').toData(),
           ),
         ).result,
         isNull,
@@ -109,7 +103,6 @@ void main() {
         id: 'b-1',
         warId: 'w-1',
         mapId: 'valley',
-        seed: 7,
         settings: {
           'ap': {'recovery_delay_s': 1},
           'test_units': true,
@@ -127,12 +120,7 @@ void main() {
 
     test('a battle with no settings writes none and reads a row without '
         'the column', () {
-      const battle = BattleRow(
-        id: 'b-1',
-        warId: 'w-1',
-        mapId: 'valley',
-        seed: 7,
-      );
+      const battle = BattleRow(id: 'b-1', warId: 'w-1', mapId: 'valley');
       final data = stored(battle.toData());
 
       expect(data['settings'], isNull);
@@ -143,13 +131,31 @@ void main() {
       );
     });
 
-    test('a battle row whose settings are not a map is refused', () {
-      const battle = BattleRow(
-        id: 'b-1',
-        warId: 'w-1',
-        mapId: 'valley',
-        seed: 7,
+    test('a battle writes no seed, and reads a row written before the seeds '
+        'moved out', () {
+      const battle = BattleRow(id: 'b-1', warId: 'w-1', mapId: 'valley');
+      final data = stored(battle.toData());
+
+      expect(data, isNot(contains('seed')));
+      expect(
+        BattleRow.fromData('b-1', {...data, 'seed': 7}).toData(),
+        battle.toData(),
       );
+    });
+
+    test('a seed reads back what it writes', () {
+      const seed = SeedRow(seed: 1234567);
+
+      expect(SeedRow.fromData(stored(seed.toData())).seed, 1234567);
+      expect(() => SeedRow.fromData(const {}), throwsFormatException);
+      expect(
+        () => SeedRow.fromData(const {'seed': '7'}),
+        throwsFormatException,
+      );
+    });
+
+    test('a battle row whose settings are not a map is refused', () {
+      const battle = BattleRow(id: 'b-1', warId: 'w-1', mapId: 'valley');
 
       expect(
         () => BattleRow.fromData('b-1', {
@@ -294,7 +300,7 @@ void main() {
     test('refuse data that is not a row of theirs', () {
       final war = stored(const WarRow(id: 'w', minStartingMoney: 1).toData());
       final battle = stored(
-        const BattleRow(id: 'b', warId: 'w', mapId: 'm', seed: 1).toData(),
+        const BattleRow(id: 'b', warId: 'w', mapId: 'm').toData(),
       );
       final section = stored(
         const SectionRow(

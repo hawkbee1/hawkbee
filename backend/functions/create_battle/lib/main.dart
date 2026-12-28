@@ -24,7 +24,8 @@ Wars appwriteWars(Client client) => Wars(
 
 /// Answers [execution] with [wars], for an admin: plans a battle (`plan`,
 /// with `warId`, `battleId`, `mapId`, `seed` and the `settings` it overrides,
-/// if any) or starts the next one (`start`, `battleId`).
+/// if any) or starts the next one (`start`, `battleId`). The answer is the
+/// battle's row, without its seed, which only the seeds table holds.
 Future<Json> respond(Execution execution, Wars wars) async {
   final Execution(:caller, :body) = execution;
   final battle = switch (textOf(body, 'action')) {

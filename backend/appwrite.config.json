@@ -483,11 +483,6 @@
                     "size": 64
                 },
                 {
-                    "key": "seed",
-                    "type": "integer",
-                    "required": true
-                },
-                {
                     "key": "status",
                     "type": "varchar",
                     "required": true,
@@ -768,6 +763,22 @@
                 {
                     "key": "seen_at",
                     "type": "datetime",
+                    "required": true
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "bt_battle_seeds",
+            "$permissions": [],
+            "databaseId": "hawkbee",
+            "name": "BT Battle seeds",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "seed",
+                    "type": "integer",
                     "required": true
                 }
             ],

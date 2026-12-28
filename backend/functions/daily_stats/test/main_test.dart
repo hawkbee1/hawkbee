@@ -81,7 +81,6 @@ void main() {
           id: id,
           warId: 'w-1',
           mapId: 'valley',
-          seed: 1,
           status: status,
           statsDone: done,
         ).toData(),

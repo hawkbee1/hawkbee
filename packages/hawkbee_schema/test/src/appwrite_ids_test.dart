@@ -56,6 +56,7 @@ void main() {
           AppwriteIds.purchasesTableId,
           AppwriteIds.apiKeysTableId,
           AppwriteIds.hostsTableId,
+          AppwriteIds.battleSeedsTableId,
         ]),
       );
       expect(
@@ -70,6 +71,26 @@ void main() {
           AppwriteIds.namesFunctionId,
         ]),
       );
+    });
+
+    test('no client reads a battle seed: the battles every account reads '
+        'have none, and the seeds table grants nothing', () {
+      Map<String, dynamic> table(String id) =>
+          (config['tables'] as List<dynamic>)
+              .cast<Map<String, dynamic>>()
+              .firstWhere((table) => table[r'$id'] == id);
+      List<String> columnsOf(Map<String, dynamic> table) => [
+        for (final column in table['columns'] as List<dynamic>)
+          (column as Map<String, dynamic>)['key'] as String,
+      ];
+      final battles = table(AppwriteIds.battlesTableId);
+      final seeds = table(AppwriteIds.battleSeedsTableId);
+
+      expect(battles[r'$permissions'], contains('read("users")'));
+      expect(columnsOf(battles), isNot(contains('seed')));
+      expect(seeds[r'$permissions'], isEmpty);
+      expect(seeds['rowSecurity'], isFalse);
+      expect(columnsOf(seeds), ['seed']);
     });
   });
 }
