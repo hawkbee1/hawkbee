@@ -17,11 +17,22 @@
 # hold the truth, so it can run twice. Once the deploy has dropped a column,
 # it has nothing to copy from it. It ends with what to do next.
 #
-# Needs jq and the Appwrite CLI, signed in (`appwrite login`), and the two new
-# tables: create them first, in backend/, with `appwrite push tables`, ticking
-# bt_battle_seeds and bt_section_kept only (with --all --force, the push would
-# drop the old columns before the copy). It goes to the project of
-# backend/appwrite.config.json, as `appwrite push` does.
+# The deploy, from the hawkbee root, in this order:
+#   1. once battle_backend, battle_host, battle_team, then hawkbee are merged:
+#      git switch main && git pull && git submodule update --init --recursive
+#   2. (cd backend && appwrite push tables), ticking bt_battle_seeds and
+#      bt_section_kept only: with --all --force, the push would drop the old
+#      columns before the copy
+#   3. backend/tool/move_private_columns.sh --dry-run: read the counts
+#   4. backend/tool/move_private_columns.sh: the copy
+#   5. dart run melos run backend:deploy, right after: it drops the two
+#      columns and deploys the functions
+#   6. backend/tool/move_private_columns.sh --dry-run: both dropped already
+#   7. rebuild the hosts and the app together: those built before read the
+#      dropped columns
+#
+# Needs jq and the Appwrite CLI, signed in (`appwrite login`). It goes to the
+# project of backend/appwrite.config.json, as `appwrite push` does.
 set -eu
 
 database=hawkbee
