@@ -107,10 +107,11 @@ enum BattleStatus {
 /// {@template battle_row}
 /// A battle of a war: its map, its own settings, its status, its teams once
 /// it starts (team ID to section IDs), the host that runs it (its
-/// placement), its winner and its result once it ends.
+/// placement), and its winner once it ends.
 ///
 /// Every signed-in account reads these rows, so its seed is not here but in
-/// a [SeedRow].
+/// a [SeedRow], and its result, which holds every section's units, is in a
+/// [ResultRow].
 /// {@endtemplate}
 final class BattleRow {
   /// {@macro battle_row}
@@ -123,17 +124,16 @@ final class BattleRow {
     this.teams = const {},
     this.host,
     this.winner,
-    this.result,
     this.statsDone = false,
   });
 
   /// The battle [data] holds, with its row ID [id]. A row written before
-  /// the seeds moved out still holds a `seed`: it is not read.
+  /// the seeds and the results moved out still holds a `seed` and a
+  /// `result`: they are not read.
   ///
   /// Throws a [FormatException] for data that is not a battle's.
   factory fromData(String id, RowData data) {
     final teams = _map<Object?>(_json(data, 'teams'), 'teams');
-    final result = _as<String?>(data, 'result');
     return BattleRow(
       id: id,
       warId: _as<String>(data, 'war_id'),
@@ -152,9 +152,6 @@ final class BattleRow {
       },
       host: _as<String?>(data, 'host'),
       winner: _as<String?>(data, 'winner'),
-      result: result == null
-          ? null
-          : BattleResult.fromJson(_map<Object?>(jsonDecode(result), 'result')),
       statsDone: _as<bool>(data, 'stats_done'),
     );
   }
@@ -186,9 +183,6 @@ final class BattleRow {
   /// The team that won, once it ended.
   final String? winner;
 
-  /// What its sections kept, once it ended.
-  final BattleResult? result;
-
   /// Whether its statistics are final: computed after its end.
   final bool statsDone;
 
@@ -199,7 +193,6 @@ final class BattleRow {
     Map<String, List<String>>? teams,
     String? Function()? host,
     String? winner,
-    BattleResult? result,
     bool? statsDone,
   }) => BattleRow(
     id: id,
@@ -210,7 +203,6 @@ final class BattleRow {
     teams: teams ?? this.teams,
     host: host == null ? this.host : host(),
     winner: winner ?? this.winner,
-    result: result ?? this.result,
     statsDone: statsDone ?? this.statsDone,
   );
 
@@ -223,7 +215,6 @@ final class BattleRow {
     'teams': jsonEncode(teams),
     'host': host,
     'winner': winner,
-    'result': result == null ? null : jsonEncode(result!.toJson()),
     'stats_done': statsDone,
   };
 }
@@ -646,4 +637,32 @@ final class SeedRow {
 
   /// The row's data.
   RowData toData() => {'seed': seed};
+}
+
+/// {@template result_row}
+/// The result of an ended battle, by battle ID: what each of its sections
+/// keeps, its units included, and the XP they earned (UNIT-30, SOC-47).
+/// Other sections' units are hidden (decision 232), during the next battle
+/// too, so its table grants no client any permission: only the host that
+/// ends the battle writes it, and only `end_battle` reads it. The host
+/// writes it before the battle's row, whose update starts `end_battle`.
+/// {@endtemplate}
+final class ResultRow {
+  /// {@macro result_row}
+  const new({required this.result});
+
+  /// The result [data] holds.
+  ///
+  /// Throws a [FormatException] for data that is not a battle's result.
+  factory fromData(RowData data) => ResultRow(
+    result: BattleResult.fromJson(
+      _map<Object?>(_json(data, 'result'), 'result'),
+    ),
+  );
+
+  /// The result.
+  final BattleResult result;
+
+  /// The row's data.
+  RowData toData() => {'result': jsonEncode(result.toJson())};
 }

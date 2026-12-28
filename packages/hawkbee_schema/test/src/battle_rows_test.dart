@@ -41,7 +41,7 @@ void main() {
       expect(again.id, 'w-1');
     });
 
-    test('a battle reads back what it writes, its result included', () {
+    test('a battle reads back what it writes', () {
       const battle = BattleRow(
         id: 'b-1',
         warId: 'w-1',
@@ -53,16 +53,11 @@ void main() {
         },
         host: 'host-1',
         winner: 'team-1',
-        result: BattleResult(
-          winner: 'team-1',
-          sections: {'s-1': kept},
-          earned: {'s-1': 4.5},
-        ),
       );
       final again = BattleRow.fromData('b-1', stored(battle.toData()));
 
       expect(again.toData(), battle.toData());
-      expect(again.result!.sections['s-1']!.units.first.tree, {'hp': 2});
+      expect(again.winner, 'team-1');
       expect(
         again.copyWith(teams: const {'team-1': []}).toData()['status'],
         'ended',
@@ -71,30 +66,54 @@ void main() {
         again.copyWith(status: BattleStatus.closed, statsDone: true).toData(),
         {...battle.toData(), 'status': 'closed', 'stats_done': true},
       );
-      expect(
-        again
-            .copyWith(
-              host: () => 'host-2',
-              winner: 'team-2',
-              result: const BattleResult(winner: 'team-2', sections: {}),
-            )
-            .toData(),
-        {
-          ...battle.toData(),
-          'host': 'host-2',
-          'winner': 'team-2',
-          'result': '{"winner":"team-2","sections":{},"earned":{}}',
-        },
-      );
+      expect(again.copyWith(host: () => 'host-2', winner: 'team-2').toData(), {
+        ...battle.toData(),
+        'host': 'host-2',
+        'winner': 'team-2',
+      });
       expect(again.copyWith(host: () => null).toData()['host'], isNull);
+    });
+
+    test('decision 232 a battle writes no result, and reads a row written '
+        'before the results moved out', () {
+      const battle = BattleRow(
+        id: 'b-1',
+        warId: 'w-1',
+        mapId: 'valley',
+        status: BattleStatus.ended,
+        winner: 'team-1',
+      );
+      final data = stored(battle.toData());
+
+      expect(data, isNot(contains('result')));
       expect(
-        BattleRow.fromData(
-          'b-2',
-          stored(
-            const BattleRow(id: 'b-2', warId: 'w-1', mapId: 'valley').toData(),
-          ),
-        ).result,
-        isNull,
+        BattleRow.fromData('b-1', {
+          ...data,
+          'result': '{"winner":"team-1","sections":{},"earned":{}}',
+        }).toData(),
+        battle.toData(),
+      );
+    });
+
+    test("UNIT-30 SOC-47 a battle's result reads back what it writes", () {
+      const row = ResultRow(
+        result: BattleResult(
+          winner: 'team-1',
+          sections: {'s-1': kept},
+          earned: {'s-1': 4.5},
+        ),
+      );
+      final again = ResultRow.fromData(stored(row.toData()));
+
+      expect(again.toData(), row.toData());
+      expect(again.result.winner, 'team-1');
+      expect(again.result.sections['s-1']!.units.first.tree, {'hp': 2});
+      expect(again.result.earned, {'s-1': 4.5});
+      expect(
+        const ResultRow(
+          result: BattleResult(winner: 'team-2', sections: {}),
+        ).toData(),
+        {'result': '{"winner":"team-2","sections":{},"earned":{}}'},
       );
     });
 
@@ -338,6 +357,14 @@ void main() {
         }),
         () => KeptRow.fromData(const {
           'kept': '{"money": 1, "xp": 0, "weapons": [], "units": 3}',
+        }),
+        () => ResultRow.fromData(const {}),
+        () => ResultRow.fromData(const {'result': '[]'}),
+        () => ResultRow.fromData(const {
+          'result': '{"winner": 1, "sections": {}, "earned": {}}',
+        }),
+        () => ResultRow.fromData(const {
+          'result': '{"winner": "t", "sections": {"s": 1}, "earned": {}}',
         }),
       ]) {
         expect(damaged, throwsFormatException);

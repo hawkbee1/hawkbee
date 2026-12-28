@@ -58,6 +58,7 @@ void main() {
           AppwriteIds.hostsTableId,
           AppwriteIds.battleSeedsTableId,
           AppwriteIds.sectionKeptTableId,
+          AppwriteIds.battleResultsTableId,
         ]),
       );
       expect(
@@ -105,6 +106,20 @@ void main() {
       expect(kept[r'$permissions'], isEmpty);
       expect(kept['rowSecurity'], isFalse);
       expect(columnsOf(kept), ['kept']);
+    });
+
+    test("decision 232 no client reads a battle's result, with every "
+        "section's units: the battles every account reads have none, and "
+        'the results table grants nothing', () {
+      final battles = table(AppwriteIds.battlesTableId);
+      final results = table(AppwriteIds.battleResultsTableId);
+
+      expect(battles[r'$permissions'], contains('read("users")'));
+      expect(columnsOf(battles), isNot(contains('result')));
+      expect(columnsOf(battles), contains('winner'));
+      expect(results[r'$permissions'], isEmpty);
+      expect(results['rowSecurity'], isFalse);
+      expect(columnsOf(results), ['result']);
     });
 
     test('decisions 260, 261 every player still reads the names of the '

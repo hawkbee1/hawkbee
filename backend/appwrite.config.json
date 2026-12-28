@@ -511,11 +511,6 @@
                     "size": 64
                 },
                 {
-                    "key": "result",
-                    "type": "mediumtext",
-                    "required": false
-                },
-                {
                     "key": "stats_done",
                     "type": "boolean",
                     "required": true
@@ -789,6 +784,22 @@
             "columns": [
                 {
                     "key": "kept",
+                    "type": "mediumtext",
+                    "required": true
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "bt_battle_results",
+            "$permissions": [],
+            "databaseId": "hawkbee",
+            "name": "BT Battle results",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "result",
                     "type": "mediumtext",
                     "required": true
                 }
