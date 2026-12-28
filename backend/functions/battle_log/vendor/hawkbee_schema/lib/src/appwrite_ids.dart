@@ -47,8 +47,16 @@ abstract final class AppwriteIds {
   /// hosts and the functions do.
   static const battleSeedsTableId = 'bt_battle_seeds';
 
-  /// Sections of the wars: each player's, with what it keeps.
+  /// Sections of the wars: each player's, its guild and the names given
+  /// (decisions 260, 261). Every signed-in account reads it, so what a
+  /// section keeps is in [sectionKeptTableId].
   static const sectionsTableId = 'bt_sections';
+
+  /// What each section keeps from battle to battle (UNIT-30), by section
+  /// ID: its money, spare weapons and units. No client reads it: other
+  /// sections' units are hidden (decision 232). Only the hosts and the
+  /// functions do.
+  static const sectionKeptTableId = 'bt_section_kept';
 
   /// Guilds of the wars.
   static const guildsTableId = 'bt_guilds';

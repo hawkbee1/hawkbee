@@ -172,7 +172,6 @@ void main() {
         warId: 'w-1',
         accountId: 'acc-1',
         guildId: 'g-1',
-        kept: kept,
       );
       const guild = GuildRow(
         id: 'g-1',
@@ -203,7 +202,6 @@ void main() {
         id: 's-1',
         warId: 'w-1',
         accountId: 'acc-1',
-        kept: kept,
         name: 'Blue One',
         unitNames: {'cmd-1': 'Big Joe'},
       );
@@ -215,12 +213,7 @@ void main() {
     });
 
     test('UNIT-45, UNIT-46: a section with no name given writes none', () {
-      const section = SectionRow(
-        id: 's-1',
-        warId: 'w-1',
-        accountId: 'acc-1',
-        kept: kept,
-      );
+      const section = SectionRow(id: 's-1', warId: 'w-1', accountId: 'acc-1');
 
       expect(section.toData()['name'], isNull);
       expect(section.toData()['unit_names'], isNull);
@@ -228,12 +221,7 @@ void main() {
 
     test('a section row written before the names reads', () {
       final old = stored(
-        const SectionRow(
-          id: 's-1',
-          warId: 'w-1',
-          accountId: 'acc-1',
-          kept: kept,
-        ).toData(),
+        const SectionRow(id: 's-1', warId: 'w-1', accountId: 'acc-1').toData(),
       )..removeWhere((key, _) => key == 'name' || key == 'unit_names');
       final section = SectionRow.fromData('s-1', old);
 
@@ -241,19 +229,48 @@ void main() {
       expect(section.unitNames, isEmpty);
     });
 
+    test('decision 232 a section writes nothing of what it keeps, and reads '
+        'a row written before that moved out', () {
+      const section = SectionRow(
+        id: 's-1',
+        warId: 'w-1',
+        accountId: 'acc-1',
+        guildId: 'g-1',
+        name: 'Blue One',
+      );
+      final data = stored(section.toData());
+
+      expect(data, isNot(contains('kept')));
+      expect(
+        SectionRow.fromData('s-1', {
+          ...data,
+          'kept': jsonEncode(kept.toJson()),
+        }).toData(),
+        section.toData(),
+      );
+    });
+
+    test('UNIT-30 what a section keeps reads back what it writes', () {
+      const row = KeptRow(kept: kept);
+      final again = KeptRow.fromData(stored(row.toData()));
+
+      expect(again.toData(), row.toData());
+      expect(again.kept.units.first.tree, {'hp': 2});
+      expect(again.kept.weapons, ['mortar']);
+    });
+
     test('a section changes its names and keeps them', () {
       const section = SectionRow(
         id: 's-1',
         warId: 'w-1',
         accountId: 'acc-1',
-        kept: kept,
         name: 'Blue One',
         unitNames: {'cmd-1': 'Big Joe'},
       );
 
-      expect(section.copyWith(kept: kept).name, equals('Blue One'));
+      expect(section.copyWith(guildId: () => 'g-1').name, equals('Blue One'));
       expect(
-        section.copyWith(kept: kept).unitNames,
+        section.copyWith(guildId: () => 'g-1').unitNames,
         equals({'cmd-1': 'Big Joe'}),
       );
       expect(section.copyWith(name: () => null).name, isNull);
@@ -303,12 +320,7 @@ void main() {
         const BattleRow(id: 'b', warId: 'w', mapId: 'm').toData(),
       );
       final section = stored(
-        const SectionRow(
-          id: 's',
-          warId: 'w',
-          accountId: 'a',
-          kept: kept,
-        ).toData(),
+        const SectionRow(id: 's', warId: 'w', accountId: 'a').toData(),
       );
 
       for (final damaged in <void Function()>[
@@ -319,12 +331,12 @@ void main() {
         () => BattleRow.fromData('b', {...battle, 'teams': '{"t": [1]}'}),
         () => SectionRow.fromData('s', {...section, 'name': 3}),
         () => SectionRow.fromData('s', {...section, 'unit_names': '{"u": 1}'}),
-        () => SectionRow.fromData('s', {
-          ...section,
+        () => KeptRow.fromData(const {}),
+        () => KeptRow.fromData(const {'kept': '[]'}),
+        () => KeptRow.fromData(const {
           'kept': '{"money": 1, "xp": 0, "weapons": [2], "units": []}',
         }),
-        () => SectionRow.fromData('s', {
-          ...section,
+        () => KeptRow.fromData(const {
           'kept': '{"money": 1, "xp": 0, "weapons": [], "units": 3}',
         }),
       ]) {

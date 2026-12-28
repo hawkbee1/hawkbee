@@ -56,8 +56,7 @@ void main() {
       guilds = Guilds(rows: wars.rows, wars: wars);
       await wars.create(caller: 'admin', warId: 'w-1');
       section = (await wars.join(caller: 'p-1', warId: 'w-1')).id;
-      await wars.rows.put(AppwriteIds.sectionsTableId, section, {
-        ...(await wars.rows.get(AppwriteIds.sectionsTableId, section))!,
+      await wars.rows.put(AppwriteIds.sectionKeptTableId, section, {
         'kept': '{"money": 500, "xp": 30000, "weapons": [], "units": []}',
       });
     });

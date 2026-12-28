@@ -573,11 +573,6 @@
                     "size": 64
                 },
                 {
-                    "key": "kept",
-                    "type": "mediumtext",
-                    "required": true
-                },
-                {
                     "key": "name",
                     "type": "varchar",
                     "required": false,
@@ -779,6 +774,22 @@
                 {
                     "key": "seed",
                     "type": "integer",
+                    "required": true
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "bt_section_kept",
+            "$permissions": [],
+            "databaseId": "hawkbee",
+            "name": "BT Section kept",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "kept",
+                    "type": "mediumtext",
                     "required": true
                 }
             ],
