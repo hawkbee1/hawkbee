@@ -388,6 +388,25 @@ final class TransferMoney extends Order {
   List<Object?> get props => [toSectionId, amount];
 }
 
+/// {@template send_unit}
+/// The sender's commander sends the section's unit [unitId] to the section
+/// [toSectionId], whose commander stands within reach (ECO-23 to ECO-25,
+/// decision 270).
+/// {@endtemplate}
+final class SendUnit extends Order {
+  /// {@macro send_unit}
+  const new({required this.unitId, required this.toSectionId});
+
+  /// The unit sent.
+  final String unitId;
+
+  /// The receiving section.
+  final String toSectionId;
+
+  @override
+  List<Object?> get props => [unitId, toSectionId];
+}
+
 /// {@template offer_exchange}
 /// The captor offers [ownerSectionId] to release its prisoners [released]
 /// against [wanted], the captor's units it holds (COMBAT-44).

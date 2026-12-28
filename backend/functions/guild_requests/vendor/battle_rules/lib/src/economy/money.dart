@@ -100,6 +100,10 @@ enum PurchaseRefusal {
   /// (decision 250).
   commanderNotDeployed,
 
+  /// The unit type's buy level is above the section's level (UNIT-47,
+  /// decision 268).
+  levelTooLow,
+
   /// The section has no free room for one more unit (ECO-04, decision 130).
   noRoom,
 
@@ -149,6 +153,10 @@ final class PurchaseRefused extends Purchase {
 enum TransferRefusal {
   /// Money moves only between sections of one team (ECO-10).
   otherTeam,
+
+  /// The two commanders do not stand on the field within
+  /// `sharing.radius_m` of each other (ECO-08, decision 270).
+  tooFar,
 
   /// Nothing to send.
   notPositive,
@@ -218,9 +226,10 @@ final class MoneyRules {
   /// UNIT-27, HQ-42, HQ-43). The guild camp is bought by the guild chief
   /// ([guildChief]) when his guild has none ([guildHasCamp]); it counts in
   /// no cap. Any other unit is bought by the section's commander and needs
-  /// free room ([hasRoom], from `SectionLevel.hasRoom`). Nothing is bought
-  /// while the commander is not on the field ([commanderOnField],
-  /// decision 250).
+  /// free room ([hasRoom], from `SectionLevel.hasRoom`). No unit whose buy
+  /// level is above the section's is bought ([levelReached], from
+  /// `SectionLevel.mayReceive`, UNIT-47). Nothing is bought while the
+  /// commander is not on the field ([commanderOnField], decision 250).
   ///
   /// The unit arrives next to the section's portal (ECO-07, HQ-46,
   /// `StorageRules.placeOf`): nothing is bought while the section is
@@ -230,6 +239,7 @@ final class MoneyRules {
     required UnitType type,
     required int money,
     required bool hasRoom,
+    required bool levelReached,
     required bool locked,
     required bool arrivalBlocked,
     required bool commanderOnField,
@@ -243,6 +253,7 @@ final class MoneyRules {
       _ when camp && !guildChief => PurchaseRefusal.notGuildChief,
       _ when camp && guildHasCamp => PurchaseRefusal.campExists,
       _ when !commanderOnField => PurchaseRefusal.commanderNotDeployed,
+      _ when !levelReached => PurchaseRefusal.levelTooLow,
       _ when type.life.countsInSectionCap && !hasRoom => PurchaseRefusal.noRoom,
       _ when locked => PurchaseRefusal.sectionLocked,
       _ when arrivalBlocked => PurchaseRefusal.arrivalBlocked,
@@ -264,7 +275,9 @@ final class MoneyRules {
   }
 
   /// A section with [senderMoney] sends [amount] to another section
-  /// (ECO-08 to ECO-11, ECO-19): of one team only; the fee, `inside_guild`
+  /// (ECO-08 to ECO-11, ECO-19): of one team only, its commander standing
+  /// within reach of the receiver's ([withinReach], from
+  /// `SharingRules.withinReach`, decision 270); the fee, `inside_guild`
   /// between sections of one guild ([sameGuild]) or `outside_guild`, is
   /// taken from the amount (decision 203), rounded to the nearest whole w€,
   /// halves up (decision 200), and destroyed.
@@ -273,8 +286,10 @@ final class MoneyRules {
     required int senderMoney,
     required bool sameTeam,
     required bool sameGuild,
+    required bool withinReach,
   }) {
     if (!sameTeam) return const TransferRefused(TransferRefusal.otherTeam);
+    if (!withinReach) return const TransferRefused(TransferRefusal.tooFar);
     if (amount <= 0) return const TransferRefused(TransferRefusal.notPositive);
     if (amount > senderMoney) {
       return const TransferRefused(TransferRefusal.notEnoughMoney);

@@ -53,6 +53,7 @@ enum _OrderTag {
   enterBattle,
   admitSection,
   transferHq,
+  sendUnit,
 }
 
 /// The `type` of an event.
@@ -104,6 +105,7 @@ enum _EventTag {
   craterDug,
   sectionJoined,
   battleStartTime,
+  unitSent,
 }
 
 /// Writes a log entry.
@@ -268,6 +270,11 @@ void writeOrder(FieldWriter w, Order order) {
         ..choice('type', _OrderTag.transferMoney)
         ..text('to_section', toSectionId)
         ..integer('amount', amount);
+    case SendUnit(:final unitId, :final toSectionId):
+      w
+        ..choice('type', _OrderTag.sendUnit)
+        ..text('unit', unitId)
+        ..text('to_section', toSectionId);
     case OfferExchange(:final ownerSectionId, :final released, :final wanted):
       w
         ..choice('type', _OrderTag.offerExchange)
@@ -376,6 +383,10 @@ Order readOrder(FieldReader r) {
     _OrderTag.transferMoney => TransferMoney(
       toSectionId: r.text('to_section'),
       amount: r.integer('amount'),
+    ),
+    _OrderTag.sendUnit => SendUnit(
+      unitId: r.text('unit'),
+      toSectionId: r.text('to_section'),
     ),
     _OrderTag.offerExchange => OfferExchange(
       ownerSectionId: r.text('owner_section'),
@@ -648,6 +659,18 @@ void writeEvent(FieldWriter w, BattleEvent event) {
         ..text('to_section', toSectionId)
         ..integer('received', received)
         ..integer('fee', fee);
+    case UnitSent(
+      :final unitId,
+      :final fromSectionId,
+      :final toSectionId,
+      :final fee,
+    ):
+      w
+        ..choice('type', _EventTag.unitSent)
+        ..text('unit', unitId)
+        ..text('from_section', fromSectionId)
+        ..text('to_section', toSectionId)
+        ..integer('fee', fee);
     case NodePurchased(:final unitId, :final stat, :final step):
       w
         ..choice('type', _EventTag.nodePurchased)
@@ -894,6 +917,12 @@ BattleEvent readEvent(FieldReader r) {
       fromSectionId: r.text('from_section'),
       toSectionId: r.text('to_section'),
       received: r.integer('received'),
+      fee: r.integer('fee'),
+    ),
+    _EventTag.unitSent => UnitSent(
+      unitId: r.text('unit'),
+      fromSectionId: r.text('from_section'),
+      toSectionId: r.text('to_section'),
       fee: r.integer('fee'),
     ),
     _EventTag.nodePurchased => NodePurchased(

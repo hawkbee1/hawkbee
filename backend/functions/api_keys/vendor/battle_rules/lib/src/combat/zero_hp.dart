@@ -65,15 +65,16 @@ final class ZeroHp {
   ///
   /// It dies unless it may be spared. Then [random] decides: spared with
   /// the [sparedChance]; a spared unit defects with `defection_share`, if
-  /// the attacker's section has room under its size cap
-  /// ([attackerSectionHasRoom], UNIT-39), and is taken prisoner otherwise.
+  /// the attacker's section may receive it ([attackerSectionReceives]: room
+  /// under its size cap, UNIT-39, and the buy level of the target's type,
+  /// UNIT-47), and is taken prisoner otherwise.
   ZeroHpOutcome resolve({
     required UnitType attacker,
     required UnitType target,
     required bool targetIsEnemy,
     required double moraleValue,
     required double ap,
-    required bool attackerSectionHasRoom,
+    required bool attackerSectionReceives,
     required SeededRandom random,
   }) {
     if (!maySpare(
@@ -92,7 +93,7 @@ final class ZeroHp {
         );
     if (!spared) return ZeroHpOutcome.death;
     final defects = random.nextDouble() < rules.defectionShare;
-    return defects && attackerSectionHasRoom
+    return defects && attackerSectionReceives
         ? ZeroHpOutcome.defection
         : ZeroHpOutcome.prisoner;
   }

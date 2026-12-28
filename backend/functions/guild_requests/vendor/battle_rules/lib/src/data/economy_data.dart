@@ -18,6 +18,7 @@ final class EconomyData {
     required this.earnings,
     required this.transferFeeInsideGuild,
     required this.transferFeeOutsideGuild,
+    required this.sharing,
     required this.xpPurchasable,
     required this.buildDestroyFarmingLimit,
   });
@@ -28,6 +29,7 @@ final class EconomyData {
     final prices = reader.map('prices');
     final earnings = reader.map('earnings');
     final fees = reader.map('transfer_fees');
+    final sharing = reader.map('sharing');
     return EconomyData(
       version: reader.integer('version'),
       currency: reader.string('currency'),
@@ -49,6 +51,10 @@ final class EconomyData {
       ),
       transferFeeInsideGuild: fees.number('inside_guild'),
       transferFeeOutsideGuild: fees.number('outside_guild'),
+      sharing: Sharing(
+        radiusM: sharing.number('radius_m'),
+        unitFeePerLevel: sharing.integer('unit_fee_per_level'),
+      ),
       xpPurchasable: reader.boolean('xp_purchasable'),
       buildDestroyFarmingLimit: reader.string('build_destroy_farming_limit'),
     );
@@ -79,6 +85,9 @@ final class EconomyData {
   /// Fee on a transfer outside a guild.
   final double transferFeeOutsideGuild;
 
+  /// How commanders share money and units (`sharing`, decision 270).
+  final Sharing sharing;
+
   /// Whether XP can be bought.
   final bool xpPurchasable;
 
@@ -87,6 +96,21 @@ final class EconomyData {
 
   /// The price of [item]: its listed price, else [defaultPrice].
   int priceOf(String item) => prices[item] ?? defaultPrice;
+}
+
+/// {@template sharing}
+/// How commanders share money and units (`sharing`, ECO-08, ECO-23,
+/// ECO-24, decision 270).
+/// {@endtemplate}
+final class Sharing {
+  /// {@macro sharing}
+  const new({required this.radiusM, required this.unitFeePerLevel});
+
+  /// How far apart, at most, the two commanders stand, in metres.
+  final double radiusM;
+
+  /// What the sender pays per level of a unit he sends, in whole w€.
+  final int unitFeePerLevel;
 }
 
 /// {@template earnings}

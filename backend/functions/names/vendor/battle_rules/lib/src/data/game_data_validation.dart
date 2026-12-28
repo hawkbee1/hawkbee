@@ -35,6 +35,7 @@ void validateGameData({
   _checkRecoveryDelay(battle.ap);
   _checkHeals(units);
   _checkCamouflage(units);
+  _checkBuyLevels(units);
   _checkOnePerTeam(units, combat.zeroHp);
   _checkProjectileSpeeds(combat);
   _checkCraterWeapons(combat);
@@ -47,6 +48,7 @@ void validateGameData({
   _checkBattleStart(battle.battleStart);
   _checkServerManaged(battle.serverManaged);
   _checkPurchase(battle.purchase);
+  _checkHqStart(battle.hqStart);
 }
 
 /// Checks one battle's own settings, which an admin chose (decision 172),
@@ -69,6 +71,7 @@ void validateSettings({
   _checkBattleStart(battle.battleStart);
   _checkServerManaged(battle.serverManaged);
   _checkPurchase(battle.purchase);
+  _checkHqStart(battle.hqStart);
 }
 
 Never _fail(String file, String key, Object? value, String problem) =>
@@ -228,6 +231,20 @@ void _checkApMax(UnitsData units, double max) {
   }
 }
 
+/// UNIT-47, decision 268: a unit type's buy level is 1 or more.
+void _checkBuyLevels(UnitsData units) {
+  for (final unit in units.unitTypes.values) {
+    if (unit.buyLevel case final level? when level < 1) {
+      _fail(
+        unitsFile,
+        'units.${unit.id}.buy_level',
+        level,
+        'must be 1 or more',
+      );
+    }
+  }
+}
+
 /// MAP-51, decision 267: camouflage takes metres off an enemy's sight, so
 /// it is never negative.
 void _checkCamouflage(UnitsData units) {
@@ -366,6 +383,22 @@ void _checkPurchase(PurchaseSettings settings) {
       settings.arrivalAp,
       'must be 0 or more',
     );
+  }
+}
+
+/// HQ-01, decision 271: the starting areas have a size, and bands of
+/// opposite sides do not overlap; an HQ is drawn at least once.
+void _checkHqStart(HqStartSettings settings) {
+  for (final (key, value) in [
+    ('band_depth_fraction', settings.bandDepthFraction),
+    ('circle_radius_fraction', settings.circleRadiusFraction),
+  ]) {
+    if (value <= 0 || value > 0.5) {
+      _fail(battleFile, 'hq_start.$key', value, 'must be above 0, at most 0.5');
+    }
+  }
+  if (settings.tries < 1) {
+    _fail(battleFile, 'hq_start.tries', settings.tries, 'must be 1 or more');
   }
 }
 
