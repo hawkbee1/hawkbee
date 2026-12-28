@@ -139,6 +139,7 @@ final class UnitType {
     this.owner = UnitOwnership.ownSection,
     this.storagePlace,
     this.camouflageM = 0,
+    this.buyLevel,
   });
 
   /// The unit type's key in `units`, for example `soldier`.
@@ -197,6 +198,12 @@ final class UnitType {
   /// It never evolves (Q-UNIT-35).
   final double camouflageM;
 
+  /// The level it is bought at (`buy_level`, UNIT-47, decision 268); null
+  /// when the file gives none, as for the HQ. A section receives no unit of
+  /// a type whose buy level is above its commander level, whatever level
+  /// the unit has reached since.
+  final int? buyLevel;
+
   /// Whether it has the `flying` capability.
   bool get canFly => capabilities.contains(Capability.flying);
 
@@ -227,6 +234,7 @@ final class UnitType {
     owner: owner,
     storagePlace: storagePlace,
     camouflageM: camouflageM,
+    buyLevel: buyLevel,
   );
 }
 
@@ -574,10 +582,11 @@ final class XpSources {
   const new({
     required this.hit,
     required this.kill,
-    required this.roleAction,
+    required this.actionDefault,
     required this.capture,
     required this.hqHit,
     required this.hqDestruction,
+    this.actions = const {},
   });
 
   /// XP per hit.
@@ -586,8 +595,15 @@ final class XpSources {
   /// XP per kill.
   final double kill;
 
-  /// XP per completed build, repair, heal or spotting report.
-  final double roleAction;
+  /// The fixed XP of a special action not in [actions] (`action.default`,
+  /// UNIT-06, decision 269).
+  final double actionDefault;
+
+  /// The fixed XP of the special actions the file lists (`action`).
+  final Map<UnitAction, double> actions;
+
+  /// The fixed XP a completed special [action] earns (UNIT-06, decision 269).
+  double action(UnitAction action) => actions[action] ?? actionDefault;
 
   /// XP of a capture, shared by the AP each unit put into the pot
   /// (decision 179).
@@ -801,6 +817,7 @@ UnitType _readUnitType(String id, DataReader unit) {
     owner: _readOne(unit, 'owner', _owners) ?? UnitOwnership.ownSection,
     storagePlace: _readOne(unit, 'storage_place', _storagePlaces),
     camouflageM: unit.optionalNumber('camouflage_m') ?? 0,
+    buyLevel: unit.optionalInteger('buy_level'),
   );
 }
 
@@ -877,6 +894,18 @@ UnitRole _readRole(DataReader? role) {
   );
 }
 
+/// The `action` XP of `xp_sources`, by action; `default` is not one.
+Map<UnitAction, double> _readActionXp(DataReader xp) {
+  final byName = UnitAction.values.asNameMap();
+  return Map.unmodifiable({
+    for (final key in xp.keys)
+      if (key != 'default')
+        byName[key] ?? xp.fail(key, key, 'must be a unit action'): xp.number(
+          key,
+        ),
+  });
+}
+
 Progression _readProgression(DataReader progression) {
   final xp = progression.map('xp_sources');
   final diminishing = progression.map('diminishing');
@@ -887,7 +916,8 @@ Progression _readProgression(DataReader progression) {
     xpSources: XpSources(
       hit: xp.number('hit'),
       kill: xp.number('kill'),
-      roleAction: xp.number('role_action'),
+      actionDefault: xp.map('action').number('default'),
+      actions: _readActionXp(xp.map('action')),
       capture: xp.number('capture'),
       hqHit: xp.number('hq_hit'),
       hqDestruction: xp.number('hq_destruction'),

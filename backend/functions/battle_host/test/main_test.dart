@@ -61,7 +61,6 @@ void main() {
           id: 'b-1',
           warId: 'w-1',
           mapId: 'saint_lo',
-          seed: 1,
           status: BattleStatus.running,
           teams: {
             't-1': ['s-1'],
@@ -72,12 +71,7 @@ void main() {
       await rows.put(
         AppwriteIds.sectionsTableId,
         's-1',
-        const SectionRow(
-          id: 's-1',
-          warId: 'w-1',
-          accountId: 'p-1',
-          kept: KeptSection(money: 0, xp: 0),
-        ).toData(),
+        const SectionRow(id: 's-1', warId: 'w-1', accountId: 'p-1').toData(),
       );
       await rows.put(
         AppwriteIds.hostsTableId,

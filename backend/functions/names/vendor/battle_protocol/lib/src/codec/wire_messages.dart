@@ -129,7 +129,8 @@ void writeHostMessage(FieldWriter w, HostMessage message) {
           message.section,
           (w, k, v) => w.item(k, v, _writeSectionPrivate),
         )
-        ..items('relics', message.relics, _writeRelicView);
+        ..items('relics', message.relics, _writeRelicView)
+        ..texts('relics_gone', message.relicsGone);
     case RelicAlert(:final at, :final relicId, :final team):
       w
         ..choice('type', _HostTag.relicAlert)
@@ -140,11 +141,16 @@ void writeHostMessage(FieldWriter w, HostMessage message) {
       w
         ..choice('type', _HostTag.goodbye)
         ..choice('reason', reason);
-    case Roster(:final units, :final weapons):
+    case Roster(:final units, :final weapons, :final sharing):
       w
         ..choice('type', _HostTag.roster)
         ..items('units', units, _writeRosterUnit)
-        ..items('weapons', weapons, _writeRosterWeapon);
+        ..items('weapons', weapons, _writeRosterWeapon)
+        ..maybe(
+          'sharing',
+          sharing,
+          (w, k, v) => w.item(k, v, _writeRosterSharing),
+        );
     case ManagerNotice(:final accountId):
       w
         ..choice('type', _HostTag.managerNotice)
@@ -200,6 +206,7 @@ HostMessage readHostMessage(FieldReader r) =>
         ownUnits: r.items('own_units', _readUnitView),
         section: r.maybe('section', (r, k) => r.item(k, _readSectionPrivate)),
         relics: r.items('relics', _readRelicView),
+        relicsGone: r.texts('relics_gone'),
       ),
       _HostTag.relicAlert => RelicAlert(
         at: r.time('at_us'),
@@ -210,6 +217,7 @@ HostMessage readHostMessage(FieldReader r) =>
       _HostTag.roster => Roster(
         units: r.items('units', _readRosterUnit),
         weapons: r.items('weapons', _readRosterWeapon),
+        sharing: r.maybe('sharing', (r, k) => r.item(k, _readRosterSharing)),
       ),
       _HostTag.managerNotice => ManagerNotice(
         accountId: r.maybe('account', _readOptionalText),
@@ -220,6 +228,15 @@ HostMessage readHostMessage(FieldReader r) =>
         lines: r.text('lines'),
       ),
     };
+
+void _writeRosterSharing(FieldWriter w, RosterSharing sharing) => w
+  ..number('radius_m', sharing.radiusM)
+  ..integer('unit_fee_per_level', sharing.unitFeePerLevel);
+
+RosterSharing _readRosterSharing(FieldReader r) => RosterSharing(
+  radiusM: r.number('radius_m'),
+  unitFeePerLevel: r.integer('unit_fee_per_level'),
+);
 
 void _writeRosterUnit(FieldWriter w, RosterUnit unit) => w
   ..text('unit_type', unit.unitType)
@@ -315,6 +332,7 @@ void _writeUnitView(FieldWriter w, UnitView unit) => w
   ..maybe('moving_since_us', unit.movingSince, _writeTime)
   ..flag('flying', value: unit.flying)
   ..maybe('weapon', unit.weapon, _writeOptionalText)
+  ..maybe('level', unit.level, (w, k, v) => w.integer(k, v))
   ..maybe(
     'private',
     unit.private,
@@ -334,6 +352,7 @@ UnitView _readUnitView(FieldReader r) => UnitView(
   movingSince: r.maybe('moving_since_us', _readTime),
   flying: r.flag('flying'),
   weapon: r.maybe('weapon', _readOptionalText),
+  level: r.maybe('level', (r, k) => r.integer(k)),
   private: r.maybe('private', (r, k) => r.item(k, _readUnitPrivate)),
 );
 

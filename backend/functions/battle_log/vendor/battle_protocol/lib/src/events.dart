@@ -807,6 +807,35 @@ final class WeaponPurchased extends BattleEvent {
   List<Object?> get props => [sectionId, weapon, price];
 }
 
+/// {@template unit_sent}
+/// [fromSectionId] sent its unit [unitId] to [toSectionId], paying [fee] w€,
+/// destroyed (ECO-23, ECO-24, decision 270).
+/// {@endtemplate}
+final class UnitSent extends BattleEvent {
+  /// {@macro unit_sent}
+  const new({
+    required this.unitId,
+    required this.fromSectionId,
+    required this.toSectionId,
+    required this.fee,
+  });
+
+  /// The unit sent.
+  final String unitId;
+
+  /// The sending section.
+  final String fromSectionId;
+
+  /// The receiving section.
+  final String toSectionId;
+
+  /// The fee, in whole w€.
+  final int fee;
+
+  @override
+  List<Object?> get props => [unitId, fromSectionId, toSectionId, fee];
+}
+
 /// {@template money_transferred}
 /// [fromSectionId] sent money to [toSectionId], which received [received]
 /// w€; the [fee] was destroyed (ECO-08 to ECO-11).

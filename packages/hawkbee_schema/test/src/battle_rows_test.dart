@@ -41,12 +41,11 @@ void main() {
       expect(again.id, 'w-1');
     });
 
-    test('a battle reads back what it writes, its result included', () {
+    test('a battle reads back what it writes', () {
       const battle = BattleRow(
         id: 'b-1',
         warId: 'w-1',
         mapId: 'valley',
-        seed: 7,
         status: BattleStatus.ended,
         teams: {
           'team-1': ['s-1'],
@@ -54,16 +53,11 @@ void main() {
         },
         host: 'host-1',
         winner: 'team-1',
-        result: BattleResult(
-          winner: 'team-1',
-          sections: {'s-1': kept},
-          earned: {'s-1': 4.5},
-        ),
       );
       final again = BattleRow.fromData('b-1', stored(battle.toData()));
 
       expect(again.toData(), battle.toData());
-      expect(again.result!.sections['s-1']!.units.first.tree, {'hp': 2});
+      expect(again.winner, 'team-1');
       expect(
         again.copyWith(teams: const {'team-1': []}).toData()['status'],
         'ended',
@@ -72,35 +66,54 @@ void main() {
         again.copyWith(status: BattleStatus.closed, statsDone: true).toData(),
         {...battle.toData(), 'status': 'closed', 'stats_done': true},
       );
-      expect(
-        again
-            .copyWith(
-              host: () => 'host-2',
-              winner: 'team-2',
-              result: const BattleResult(winner: 'team-2', sections: {}),
-            )
-            .toData(),
-        {
-          ...battle.toData(),
-          'host': 'host-2',
-          'winner': 'team-2',
-          'result': '{"winner":"team-2","sections":{},"earned":{}}',
-        },
-      );
+      expect(again.copyWith(host: () => 'host-2', winner: 'team-2').toData(), {
+        ...battle.toData(),
+        'host': 'host-2',
+        'winner': 'team-2',
+      });
       expect(again.copyWith(host: () => null).toData()['host'], isNull);
+    });
+
+    test('decision 232 a battle writes no result, and reads a row written '
+        'before the results moved out', () {
+      const battle = BattleRow(
+        id: 'b-1',
+        warId: 'w-1',
+        mapId: 'valley',
+        status: BattleStatus.ended,
+        winner: 'team-1',
+      );
+      final data = stored(battle.toData());
+
+      expect(data, isNot(contains('result')));
       expect(
-        BattleRow.fromData(
-          'b-2',
-          stored(
-            const BattleRow(
-              id: 'b-2',
-              warId: 'w-1',
-              mapId: 'valley',
-              seed: 1,
-            ).toData(),
-          ),
-        ).result,
-        isNull,
+        BattleRow.fromData('b-1', {
+          ...data,
+          'result': '{"winner":"team-1","sections":{},"earned":{}}',
+        }).toData(),
+        battle.toData(),
+      );
+    });
+
+    test("UNIT-30 SOC-47 a battle's result reads back what it writes", () {
+      const row = ResultRow(
+        result: BattleResult(
+          winner: 'team-1',
+          sections: {'s-1': kept},
+          earned: {'s-1': 4.5},
+        ),
+      );
+      final again = ResultRow.fromData(stored(row.toData()));
+
+      expect(again.toData(), row.toData());
+      expect(again.result.winner, 'team-1');
+      expect(again.result.sections['s-1']!.units.first.tree, {'hp': 2});
+      expect(again.result.earned, {'s-1': 4.5});
+      expect(
+        const ResultRow(
+          result: BattleResult(winner: 'team-2', sections: {}),
+        ).toData(),
+        {'result': '{"winner":"team-2","sections":{},"earned":{}}'},
       );
     });
 
@@ -109,7 +122,6 @@ void main() {
         id: 'b-1',
         warId: 'w-1',
         mapId: 'valley',
-        seed: 7,
         settings: {
           'ap': {'recovery_delay_s': 1},
           'test_units': true,
@@ -127,12 +139,7 @@ void main() {
 
     test('a battle with no settings writes none and reads a row without '
         'the column', () {
-      const battle = BattleRow(
-        id: 'b-1',
-        warId: 'w-1',
-        mapId: 'valley',
-        seed: 7,
-      );
+      const battle = BattleRow(id: 'b-1', warId: 'w-1', mapId: 'valley');
       final data = stored(battle.toData());
 
       expect(data['settings'], isNull);
@@ -143,13 +150,31 @@ void main() {
       );
     });
 
-    test('a battle row whose settings are not a map is refused', () {
-      const battle = BattleRow(
-        id: 'b-1',
-        warId: 'w-1',
-        mapId: 'valley',
-        seed: 7,
+    test('a battle writes no seed, and reads a row written before the seeds '
+        'moved out', () {
+      const battle = BattleRow(id: 'b-1', warId: 'w-1', mapId: 'valley');
+      final data = stored(battle.toData());
+
+      expect(data, isNot(contains('seed')));
+      expect(
+        BattleRow.fromData('b-1', {...data, 'seed': 7}).toData(),
+        battle.toData(),
       );
+    });
+
+    test('a seed reads back what it writes', () {
+      const seed = SeedRow(seed: 1234567);
+
+      expect(SeedRow.fromData(stored(seed.toData())).seed, 1234567);
+      expect(() => SeedRow.fromData(const {}), throwsFormatException);
+      expect(
+        () => SeedRow.fromData(const {'seed': '7'}),
+        throwsFormatException,
+      );
+    });
+
+    test('a battle row whose settings are not a map is refused', () {
+      const battle = BattleRow(id: 'b-1', warId: 'w-1', mapId: 'valley');
 
       expect(
         () => BattleRow.fromData('b-1', {
@@ -166,7 +191,6 @@ void main() {
         warId: 'w-1',
         accountId: 'acc-1',
         guildId: 'g-1',
-        kept: kept,
       );
       const guild = GuildRow(
         id: 'g-1',
@@ -197,7 +221,6 @@ void main() {
         id: 's-1',
         warId: 'w-1',
         accountId: 'acc-1',
-        kept: kept,
         name: 'Blue One',
         unitNames: {'cmd-1': 'Big Joe'},
       );
@@ -209,12 +232,7 @@ void main() {
     });
 
     test('UNIT-45, UNIT-46: a section with no name given writes none', () {
-      const section = SectionRow(
-        id: 's-1',
-        warId: 'w-1',
-        accountId: 'acc-1',
-        kept: kept,
-      );
+      const section = SectionRow(id: 's-1', warId: 'w-1', accountId: 'acc-1');
 
       expect(section.toData()['name'], isNull);
       expect(section.toData()['unit_names'], isNull);
@@ -222,12 +240,7 @@ void main() {
 
     test('a section row written before the names reads', () {
       final old = stored(
-        const SectionRow(
-          id: 's-1',
-          warId: 'w-1',
-          accountId: 'acc-1',
-          kept: kept,
-        ).toData(),
+        const SectionRow(id: 's-1', warId: 'w-1', accountId: 'acc-1').toData(),
       )..removeWhere((key, _) => key == 'name' || key == 'unit_names');
       final section = SectionRow.fromData('s-1', old);
 
@@ -235,19 +248,48 @@ void main() {
       expect(section.unitNames, isEmpty);
     });
 
+    test('decision 232 a section writes nothing of what it keeps, and reads '
+        'a row written before that moved out', () {
+      const section = SectionRow(
+        id: 's-1',
+        warId: 'w-1',
+        accountId: 'acc-1',
+        guildId: 'g-1',
+        name: 'Blue One',
+      );
+      final data = stored(section.toData());
+
+      expect(data, isNot(contains('kept')));
+      expect(
+        SectionRow.fromData('s-1', {
+          ...data,
+          'kept': jsonEncode(kept.toJson()),
+        }).toData(),
+        section.toData(),
+      );
+    });
+
+    test('UNIT-30 what a section keeps reads back what it writes', () {
+      const row = KeptRow(kept: kept);
+      final again = KeptRow.fromData(stored(row.toData()));
+
+      expect(again.toData(), row.toData());
+      expect(again.kept.units.first.tree, {'hp': 2});
+      expect(again.kept.weapons, ['mortar']);
+    });
+
     test('a section changes its names and keeps them', () {
       const section = SectionRow(
         id: 's-1',
         warId: 'w-1',
         accountId: 'acc-1',
-        kept: kept,
         name: 'Blue One',
         unitNames: {'cmd-1': 'Big Joe'},
       );
 
-      expect(section.copyWith(kept: kept).name, equals('Blue One'));
+      expect(section.copyWith(guildId: () => 'g-1').name, equals('Blue One'));
       expect(
-        section.copyWith(kept: kept).unitNames,
+        section.copyWith(guildId: () => 'g-1').unitNames,
         equals({'cmd-1': 'Big Joe'}),
       );
       expect(section.copyWith(name: () => null).name, isNull);
@@ -294,15 +336,10 @@ void main() {
     test('refuse data that is not a row of theirs', () {
       final war = stored(const WarRow(id: 'w', minStartingMoney: 1).toData());
       final battle = stored(
-        const BattleRow(id: 'b', warId: 'w', mapId: 'm', seed: 1).toData(),
+        const BattleRow(id: 'b', warId: 'w', mapId: 'm').toData(),
       );
       final section = stored(
-        const SectionRow(
-          id: 's',
-          warId: 'w',
-          accountId: 'a',
-          kept: kept,
-        ).toData(),
+        const SectionRow(id: 's', warId: 'w', accountId: 'a').toData(),
       );
 
       for (final damaged in <void Function()>[
@@ -313,13 +350,21 @@ void main() {
         () => BattleRow.fromData('b', {...battle, 'teams': '{"t": [1]}'}),
         () => SectionRow.fromData('s', {...section, 'name': 3}),
         () => SectionRow.fromData('s', {...section, 'unit_names': '{"u": 1}'}),
-        () => SectionRow.fromData('s', {
-          ...section,
+        () => KeptRow.fromData(const {}),
+        () => KeptRow.fromData(const {'kept': '[]'}),
+        () => KeptRow.fromData(const {
           'kept': '{"money": 1, "xp": 0, "weapons": [2], "units": []}',
         }),
-        () => SectionRow.fromData('s', {
-          ...section,
+        () => KeptRow.fromData(const {
           'kept': '{"money": 1, "xp": 0, "weapons": [], "units": 3}',
+        }),
+        () => ResultRow.fromData(const {}),
+        () => ResultRow.fromData(const {'result': '[]'}),
+        () => ResultRow.fromData(const {
+          'result': '{"winner": 1, "sections": {}, "earned": {}}',
+        }),
+        () => ResultRow.fromData(const {
+          'result': '{"winner": "t", "sections": {"s": 1}, "earned": {}}',
         }),
       ]) {
         expect(damaged, throwsFormatException);

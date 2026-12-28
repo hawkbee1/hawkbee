@@ -19,6 +19,7 @@ final class BattleSettings {
     required this.battleStart,
     required this.teamCount,
     required this.guildsOffered,
+    required this.hqStart,
     required this.capture,
     required this.victory,
     required this.storage,
@@ -36,6 +37,7 @@ final class BattleSettings {
     final death = reader.map('commander_death');
     final ap = reader.map('ap');
     final start = reader.map('battle_start');
+    final hqStart = reader.map('hq_start');
     final capture = reader.map('capture');
     final victory = reader.map('victory');
     final storage = reader.map('storage');
@@ -68,6 +70,11 @@ final class BattleSettings {
       ),
       teamCount: reader.map('teams').integer('count'),
       guildsOffered: reader.map('newcomers').integer('guilds_offered'),
+      hqStart: HqStartSettings(
+        bandDepthFraction: hqStart.number('band_depth_fraction'),
+        circleRadiusFraction: hqStart.number('circle_radius_fraction'),
+        tries: hqStart.integer('tries'),
+      ),
       capture: CaptureSettings(
         potAp: capture.number('pot_ap'),
         contributionAp: capture.number('contribution_ap'),
@@ -115,6 +122,9 @@ final class BattleSettings {
   /// Guilds offered to a newcomer (`newcomers.guilds_offered`, SOC-03,
   /// SOC-07).
   final int guildsOffered;
+
+  /// Where each HQ starts (HQ-01, decision 271).
+  final HqStartSettings hqStart;
 
   /// Relic capture (decisions 97, 170).
   final CaptureSettings capture;
@@ -171,6 +181,11 @@ final class BattleSettings {
     },
     'teams': {'count': teamCount},
     'newcomers': {'guilds_offered': guildsOffered},
+    'hq_start': {
+      'band_depth_fraction': hqStart.bandDepthFraction,
+      'circle_radius_fraction': hqStart.circleRadiusFraction,
+      'tries': hqStart.tries,
+    },
     'capture': {
       'pot_ap': capture.potAp,
       'contribution_ap': capture.contributionAp,
@@ -291,6 +306,29 @@ final class BattleStart {
 
   /// How morale is restored, for example `base`.
   final String restoreMorale;
+}
+
+/// {@template hq_start_settings}
+/// Where each HQ starts (`hq_start`, HQ-01, decision 271): a place drawn in
+/// its team's starting area, a band along its side of the map up to 4
+/// teams, a circle around its starting point above.
+/// {@endtemplate}
+final class HqStartSettings {
+  /// {@macro hq_start_settings}
+  const new({
+    required this.bandDepthFraction,
+    required this.circleRadiusFraction,
+    required this.tries,
+  });
+
+  /// How deep a band is, as a share of the map across its side.
+  final double bandDepthFraction;
+
+  /// A circle's radius, as a share of the map's shorter side.
+  final double circleRadiusFraction;
+
+  /// Draws before the map's starting point is taken.
+  final int tries;
 }
 
 /// {@template capture_settings}

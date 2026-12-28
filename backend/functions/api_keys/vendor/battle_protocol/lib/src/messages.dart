@@ -243,7 +243,7 @@ final class SectionView extends HostMessage {
   /// it sees.
   final List<UnitView> units;
 
-  /// Every relic (MAP-49).
+  /// The relics it sees (RELIC-30, MAP-49).
   final List<RelicView> relics;
 
   /// The running victory countdown, when a team holds (RELIC-16).
@@ -277,6 +277,7 @@ final class TickUpdate extends HostMessage {
     this.ownUnits = const [],
     this.section,
     this.relics = const [],
+    this.relicsGone = const [],
   });
 
   /// The battle time.
@@ -317,8 +318,12 @@ final class TickUpdate extends HostMessage {
   /// Its own state, when it changed.
   final SectionPrivate? section;
 
-  /// The relics that moved or changed owner (MAP-49).
+  /// The relics it sees that came into its sight, moved or changed owner
+  /// (RELIC-30).
   final List<RelicView> relics;
+
+  /// The relics that went out of its sight, by ID (RELIC-30).
+  final List<String> relicsGone;
 
   @override
   List<Object?> get props => [
@@ -334,6 +339,7 @@ final class TickUpdate extends HostMessage {
     ownUnits,
     section,
     relics,
+    relicsGone,
   ];
 }
 
@@ -370,7 +376,7 @@ final class RelicAlert extends HostMessage {
 /// {@endtemplate}
 final class Roster extends HostMessage {
   /// {@macro roster}
-  const new({required this.units, required this.weapons});
+  const new({required this.units, required this.weapons, this.sharing});
 
   /// The unit types a commander can buy, in the host's order. The commander
   /// and the guild camp are not for sale here (UNIT-41, ECO-06).
@@ -379,8 +385,31 @@ final class Roster extends HostMessage {
   /// The weapons a commander can buy for the section's storage (COMBAT-27).
   final List<RosterWeapon> weapons;
 
+  /// How commanders share money and units (decision 270); null when the
+  /// host sends none.
+  final RosterSharing? sharing;
+
   @override
-  List<Object?> get props => [units, weapons];
+  List<Object?> get props => [units, weapons, sharing];
+}
+
+/// {@template roster_sharing}
+/// How commanders share (ECO-08, ECO-23, ECO-24, decision 270): within
+/// [radiusM] of each other, the sender paying [unitFeePerLevel] w€ per level
+/// of a unit he sends.
+/// {@endtemplate}
+final class RosterSharing extends Equatable {
+  /// {@macro roster_sharing}
+  const new({required this.radiusM, required this.unitFeePerLevel});
+
+  /// How far apart, at most, the two commanders stand, in metres.
+  final double radiusM;
+
+  /// What the sender pays per level of a unit sent, in whole w€.
+  final int unitFeePerLevel;
+
+  @override
+  List<Object?> get props => [radiusM, unitFeePerLevel];
 }
 
 /// {@template manager_notice}
@@ -663,6 +692,7 @@ final class UnitView extends Equatable {
     this.movingSince,
     this.flying = false,
     this.weapon,
+    this.level,
     this.private,
   });
 
@@ -709,6 +739,10 @@ final class UnitView extends Equatable {
   /// The weapon in its slot; null when empty.
   final String? weapon;
 
+  /// Its level, from the XP it has earned (UNIT-48, decision 269): sent to
+  /// its own team only; null for an enemy and for the HQ.
+  final int? level;
+
   /// Its private state, for its own section only.
   final UnitPrivate? private;
 
@@ -726,6 +760,7 @@ final class UnitView extends Equatable {
     movingSince,
     flying,
     weapon,
+    level,
     private,
   ];
 }
@@ -880,8 +915,8 @@ final class Fired extends Equatable {
 
 /// {@template relic_view}
 /// A relic, its position and its [owner] team, null before its first
-/// capture: every section knows them (MAP-49). A section of the team
-/// capturing it also knows its [capture].
+/// capture, as a section that sees it knows them (RELIC-30). A section of
+/// the team capturing it also knows its [capture].
 /// {@endtemplate}
 final class RelicView extends Equatable {
   /// {@macro relic_view}

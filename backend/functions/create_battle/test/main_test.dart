@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:battle_backend/battle_backend.dart';
 import 'package:create_battle/main.dart' as function;
 import 'package:dart_appwrite/dart_appwrite.dart';
+import 'package:hawkbee_schema/hawkbee_schema.dart';
 import 'package:test/test.dart';
 
 class _Request {
@@ -67,8 +68,48 @@ void main() {
       );
 
       expect(planned['status'], 'planned');
-      expect(planned['seed'], 3);
       expect(started['status'], 'running');
+      // The seed only in the seeds table, which no client reads.
+      expect(planned, isNot(contains('seed')));
+      expect(started, isNot(contains('seed')));
+      expect(
+        SeedRow.fromData(
+          (await wars.rows.get(AppwriteIds.battleSeedsTableId, 'b-1'))!,
+        ).seed,
+        3,
+      );
+    });
+
+    test('a battle planned without a seed gets one drawn at random, so two '
+        'such battles do not share it', () async {
+      final wars = Wars(
+        rows: MemoryRows(),
+        admins: _Admins(),
+        data: function.planData,
+      );
+      await wars.create(caller: 'admin', warId: 'w-1');
+      Future<int> plannedWithoutSeed(String battleId) async {
+        await function.respond(
+          _as('admin', {
+            'action': 'plan',
+            'warId': 'w-1',
+            'battleId': battleId,
+            'mapId': 'valley',
+          }),
+          wars,
+        );
+        return SeedRow.fromData(
+          (await wars.rows.get(AppwriteIds.battleSeedsTableId, battleId))!,
+        ).seed;
+      }
+
+      final first = await plannedWithoutSeed('b-1');
+      final second = await plannedWithoutSeed('b-2');
+
+      expect(first, isNot(second));
+      for (final seed in [first, second]) {
+        expect(seed, inInclusiveRange(0, function.seedRange - 1));
+      }
     });
 
     test('COMBAT-02 UNIT-44 a testing battle carries its settings', () async {

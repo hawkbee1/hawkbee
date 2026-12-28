@@ -1,9 +1,9 @@
 import 'package:battle_rules/src/data/units_data.dart';
 
 /// {@template section_level}
-/// What a section's XP gives (UNIT-15, UNIT-17, UNIT-39, UNIT-40): its
-/// commander's level, and from the level the section size cap and the
-/// number of units the section may own.
+/// What a section's XP gives (UNIT-15, UNIT-17, UNIT-39, UNIT-40, UNIT-47):
+/// its commander's level, and from the level the section size cap, the
+/// number of units the section may own and the unit types it may receive.
 /// {@endtemplate}
 final class SectionLevel {
   /// {@macro section_level}
@@ -21,6 +21,10 @@ final class SectionLevel {
         .length;
     return reached < 1 ? 1 : reached;
   }
+
+  /// The level of a unit that has earned [earnedXp], spent or not: the
+  /// same table as the commander level (UNIT-48, decision 269).
+  int unitLevel(double earnedXp) => levelFor(earnedXp);
 
   /// The section size cap at commander [level]: the active units, the
   /// commander included (UNIT-39, decision 127).
@@ -41,10 +45,26 @@ final class SectionLevel {
   bool hasRoom({required int level, required int active, required int owned}) =>
       hasRoomOnField(level: level, active: active) && owned < maxUnits(level);
 
+  /// Whether a section at commander [level] owning [owned] units has room
+  /// in its storage for one more, which holds as many as it may own
+  /// (UNIT-40): a stored unit sent to it needs it (ECO-25).
+  bool hasStorageRoom({required int level, required int owned}) =>
+      owned < maxUnits(level);
+
   /// Whether a section at commander [level] with [active] units on the
   /// field has room there for one more: a stored unit deploys only then
   /// (UNIT-39, decision 252). A deployment changes no unit owned, so
   /// UNIT-40 does not limit it.
   bool hasRoomOnField({required int level, required int active}) =>
       active < cap(level);
+
+  /// Whether a section at commander [level] may receive a unit of [type],
+  /// bought or defecting to it: the type's buy level is not above the
+  /// section's, whatever level the unit has reached (UNIT-47, decision 268).
+  /// A type with no buy level (the HQ) is never held back.
+  bool mayReceive(UnitType type, {required int level}) =>
+      switch (type.buyLevel) {
+        final needed? => needed <= level,
+        null => true,
+      };
 }

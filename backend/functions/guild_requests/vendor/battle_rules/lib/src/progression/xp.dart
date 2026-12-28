@@ -159,13 +159,17 @@ final class HqDestroyedXp extends XpEvent {
   final bool friendly;
 }
 
-/// {@template role_action_xp}
-/// The unit completed a build, a repair, a heal or a spotting report
-/// (UNIT-06): [origin] is the build's position or the unit it served.
+/// {@template action_xp}
+/// The unit completed the special [action] (UNIT-06, decision 269): a
+/// build, a repair, a heal, an observation or a push. [origin] is the
+/// build's position, or the unit or relic it served.
 /// {@endtemplate}
-final class RoleActionXp extends XpEvent {
-  /// {@macro role_action_xp}
-  const new(this.origin);
+final class ActionXp extends XpEvent {
+  /// {@macro action_xp}
+  const new(this.action, this.origin);
+
+  /// The action.
+  final UnitAction action;
 
   /// Where the XP comes from.
   final XpOrigin origin;
@@ -260,7 +264,11 @@ final class XpRules {
         FromTarget(hqId),
         friendly,
       ),
-      RoleActionXp(:final origin) => (sources.roleAction, origin, false),
+      ActionXp(:final action, :final origin) => (
+        sources.action(action),
+        origin,
+        false,
+      ),
     };
     final recent = _inWindow(history, at);
     if (friendly && !progression.friendlyHitsGiveXp) {

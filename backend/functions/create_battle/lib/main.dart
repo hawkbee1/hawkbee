@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:battle_backend/battle_backend.dart';
 import 'package:battle_rules/battle_rules.dart';
@@ -22,9 +23,16 @@ Wars appwriteWars(Client client) => Wars(
   data: planData,
 );
 
+/// The seeds drawn for battles planned without one: from 0 to 2^31 - 1.
+const int seedRange = 1 << 31;
+
 /// Answers [execution] with [wars], for an admin: plans a battle (`plan`,
 /// with `warId`, `battleId`, `mapId`, `seed` and the `settings` it overrides,
-/// if any) or starts the next one (`start`, `battleId`).
+/// if any) or starts the next one (`start`, `battleId`). The answer is the
+/// battle's row, without its seed, which only the seeds table holds.
+///
+/// A battle planned without a seed gets one drawn by [Random.secure], so
+/// that no two share a seed a player could guess.
 Future<Json> respond(Execution execution, Wars wars) async {
   final Execution(:caller, :body) = execution;
   final battle = switch (textOf(body, 'action')) {
@@ -33,7 +41,7 @@ Future<Json> respond(Execution execution, Wars wars) async {
       warId: textOf(body, 'warId'),
       battleId: textOf(body, 'battleId'),
       mapId: textOf(body, 'mapId'),
-      seed: integerOf(body, 'seed') ?? 0,
+      seed: integerOf(body, 'seed') ?? Random.secure().nextInt(seedRange),
       settings: objectOf(body, 'settings'),
     ),
     'start' => await wars.start(

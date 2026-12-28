@@ -488,7 +488,7 @@ final class _Run {
       targetIsEnemy: target.spec.team != attacker.spec.team,
       moraleValue: target.morale,
       ap: target.pool.apAt(now),
-      attackerSectionHasRoom: true,
+      attackerSectionReceives: true,
       random: random,
     );
     if (outcome == ZeroHpOutcome.death) {

@@ -48,12 +48,7 @@ void main() {
       await rows.put(
         AppwriteIds.sectionsTableId,
         's-1',
-        const SectionRow(
-          id: 's-1',
-          warId: 'w-1',
-          accountId: 'p-1',
-          kept: KeptSection(money: 500, xp: 0),
-        ).toData(),
+        const SectionRow(id: 's-1', warId: 'w-1', accountId: 'p-1').toData(),
       );
     });
 

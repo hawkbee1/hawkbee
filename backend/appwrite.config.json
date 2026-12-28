@@ -483,11 +483,6 @@
                     "size": 64
                 },
                 {
-                    "key": "seed",
-                    "type": "integer",
-                    "required": true
-                },
-                {
                     "key": "status",
                     "type": "varchar",
                     "required": true,
@@ -514,11 +509,6 @@
                     "type": "varchar",
                     "required": false,
                     "size": 64
-                },
-                {
-                    "key": "result",
-                    "type": "mediumtext",
-                    "required": false
                 },
                 {
                     "key": "stats_done",
@@ -576,11 +566,6 @@
                     "type": "varchar",
                     "required": false,
                     "size": 64
-                },
-                {
-                    "key": "kept",
-                    "type": "mediumtext",
-                    "required": true
                 },
                 {
                     "key": "name",
@@ -768,6 +753,54 @@
                 {
                     "key": "seen_at",
                     "type": "datetime",
+                    "required": true
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "bt_battle_seeds",
+            "$permissions": [],
+            "databaseId": "hawkbee",
+            "name": "BT Battle seeds",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "seed",
+                    "type": "integer",
+                    "required": true
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "bt_section_kept",
+            "$permissions": [],
+            "databaseId": "hawkbee",
+            "name": "BT Section kept",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "kept",
+                    "type": "mediumtext",
+                    "required": true
+                }
+            ],
+            "indexes": []
+        },
+        {
+            "$id": "bt_battle_results",
+            "$permissions": [],
+            "databaseId": "hawkbee",
+            "name": "BT Battle results",
+            "enabled": true,
+            "rowSecurity": false,
+            "columns": [
+                {
+                    "key": "result",
+                    "type": "mediumtext",
                     "required": true
                 }
             ],

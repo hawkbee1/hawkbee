@@ -32,6 +32,13 @@ battle_start:
 teams:
   count: 2                   # 2..5 (decision 84)
 
+# Where each HQ starts (HQ-01, decision 271, Q-HQ-23): a place drawn in its team's starting area,
+# a band along its side of the map up to 4 teams, a circle around its starting point above.
+hq_start:
+  band_depth_fraction: 0.1    # of the map across the side; the band runs the side's whole length
+  circle_radius_fraction: 0.1 # of the map's shorter side
+  tries: 200                  # draws before the map's starting point is taken
+
 # Newcomers (SOC-03, SOC-07): a new player picks his guild among this many, drawn at random.
 newcomers:
   guilds_offered: 4
@@ -432,6 +439,10 @@ transfer_fees:               # share of the amount sent, rounded to whole w€ (
   inside_guild: 0.02
   outside_guild: 0.07        # fees are destroyed (decision 25b)
 
+sharing:                     # a commander sends money and units to another (decision 270)
+  radius_m: 10               # the two commanders stand this close, at most
+  unit_fee_per_level: 10     # w€ the sender pays per level of each unit sent; destroyed
+
 xp_purchasable: false
 build_destroy_farming_limit: none
 ''';
@@ -587,7 +598,7 @@ objects:
 /// `units.yaml`.
 const unitsYaml = r'''
 # Draft units table. All numbers are PLACEHOLDERS to be tuned.
-version: 19
+version: 20
 
 # AP max is the same for every unit: data/battle.yaml ap.max (decision 167). AP recovery is one rate for all units, a battle setting (data/battle.yaml, decision 172).
 # ap_per_m: AP per metre on flat ground (decisions 169, 181). Terrain, movement class and slope multiply it
@@ -626,10 +637,14 @@ common_stats: [hp, ap_max, ap_per_m, attack, defense, move_speed, vision_range, 
 #   role.heal, heal_ap, heal_range_m: HP one heal restores, its AP, and how far the healed unit may stand.
 #   camouflage_m: metres taken off the sight of an enemy that looks at it, after weather, terrain and
 #     height, never below 0 (MAP-51, decision 267); absent: 0. Never evolves. Placeholder values (Q-UNIT-35).
+#   buy_level: the level the unit is bought at, 1 or more (UNIT-47, decision 268); the HQ has none. A section
+#     receives no unit (bought, defecting or sent) whose type's buy level is above its commander level, whatever
+#     level the unit has reached. Placeholder values (Q-UNIT-36).
 
 units:
   commander:
     category: commander
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: foot
     armor_type: infantry
@@ -643,6 +658,7 @@ units:
     leads_section: true
   soldier:
     category: soldier
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: foot
     armor_type: infantry
@@ -653,6 +669,7 @@ units:
     actions: [capture, push]
   engineer:
     category: engineer
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: foot
     armor_type: infantry
@@ -664,6 +681,7 @@ units:
     role: { build: [bridge, reinforced_bridge, ladder, wall, road_segment, trap], repair: true }
   scout:                        # a soldier on a motorbike (decision 243)
     category: scout
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: wheeled     # placeholder
     armor_type: infantry        # the rider is exposed; placeholder
@@ -674,6 +692,7 @@ units:
     role: { reports_to_radio: true, observe: { vision_bonus_m: 30, duration_s: 1800, ap: 10, can_move: false } }   # decision 119
   medic:
     category: soldier          # decision 60: a medic is a soldier with a heal role
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: foot
     armor_type: infantry
@@ -685,6 +704,7 @@ units:
     role: { heal: 20, heal_ap: 10, heal_range_m: 15, earns_money_when_healing: true }   # instant heal: 10 AP restores 20 HP (decision 91)
   mortar:                       # the first artillery unit (decision 242): on foot, not tracked, no anti_tank
     category: artillery
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: foot
     armor_type: infantry
@@ -695,6 +715,7 @@ units:
     actions: [capture, push]
   radio:
     category: radio
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: tracked
     armor_type: structure
@@ -707,6 +728,7 @@ units:
 
   encampment:                   # guild camp (decision 141)
     category: encampment          # guild storage place with a portal (decisions 28, 46h4)
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     owner: guild_commander        # a unit of the guild chief's section
     storage_place: guild
@@ -743,6 +765,7 @@ units:
   # Roster v1 additions (decision 61)
   jeep:
     category: vehicle
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: wheeled
     armor_type: light_vehicle
@@ -752,6 +775,7 @@ units:
     actions: [capture, push]
   tank:
     category: vehicle
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: tracked
     armor_type: heavy_vehicle
@@ -761,6 +785,7 @@ units:
     actions: [capture, push]
   truck:
     category: transport
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: wheeled
     armor_type: light_vehicle
@@ -771,6 +796,7 @@ units:
     role: { max_total_weight: 6, max_unit_weight: 2 }   # decision 91
   helicopter:                   # base move_speed at most the jeep's; evolution may exceed it (decisions 174, 178)
     category: vehicle
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: wheeled     # ground class used while landed (decision 68)
     capabilities: [flying]
@@ -782,6 +808,7 @@ units:
     actions: [capture]          # does not push (decision 145)
   boat:                         # base move_speed at most the tank's; evolution may exceed it (decisions 174, 178)
     category: transport
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: null        # water only (sail without ground class)
     capabilities: [sail]
@@ -798,6 +825,7 @@ units:
   # sight (the scout's) and the longest range a unit can carry and still move (the rifle's).
   test_unit:
     category: soldier
+    buy_level: 1              # decision 268: placeholder
     base_power: 10  # added to the sum of a section\'s power (SOC-05); placeholder
     movement_class: foot        # a unit has one movement class: infantry
     armor_type: infantry
@@ -822,7 +850,7 @@ progression:
   xp_sources:                     # placeholders
     hit: 2
     kill: 20
-    role_action: 5                # per completed build, repair, heal, spotting report
+    action: { default: 1 }        # fixed XP per special action: build, repair, heal, observe, push (decision 269)
     capture: 50                   # shared by the AP each unit put into the pot, on success (decision 179)
     hq_hit: 2                     # per hit on an enemy HQ, not scaled by target XP (decision 224)
     hq_destruction: 10            # the shot that destroys an enemy HQ earns hq_hit too (decision 224)

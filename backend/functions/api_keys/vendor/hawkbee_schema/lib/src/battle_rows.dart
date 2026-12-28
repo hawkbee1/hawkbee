@@ -105,9 +105,13 @@ enum BattleStatus {
 }
 
 /// {@template battle_row}
-/// A battle of a war: its map and seed, its own settings, its status, its
-/// teams once it starts (team ID to section IDs), the host that runs it (its
-/// placement), its winner and its result once it ends.
+/// A battle of a war: its map, its own settings, its status, its teams once
+/// it starts (team ID to section IDs), the host that runs it (its
+/// placement), and its winner once it ends.
+///
+/// Every signed-in account reads these rows, so its seed is not here but in
+/// a [SeedRow], and its result, which holds every section's units, is in a
+/// [ResultRow].
 /// {@endtemplate}
 final class BattleRow {
   /// {@macro battle_row}
@@ -115,27 +119,25 @@ final class BattleRow {
     required this.id,
     required this.warId,
     required this.mapId,
-    required this.seed,
     this.settings = const {},
     this.status = BattleStatus.planned,
     this.teams = const {},
     this.host,
     this.winner,
-    this.result,
     this.statsDone = false,
   });
 
-  /// The battle [data] holds, with its row ID [id].
+  /// The battle [data] holds, with its row ID [id]. A row written before
+  /// the seeds and the results moved out still holds a `seed` and a
+  /// `result`: they are not read.
   ///
   /// Throws a [FormatException] for data that is not a battle's.
   factory fromData(String id, RowData data) {
     final teams = _map<Object?>(_json(data, 'teams'), 'teams');
-    final result = _as<String?>(data, 'result');
     return BattleRow(
       id: id,
       warId: _as<String>(data, 'war_id'),
       mapId: _as<String>(data, 'map_id'),
-      seed: _as<int>(data, 'seed'),
       settings: _settings(_as<String?>(data, 'settings')),
       status:
           BattleStatus.values.asNameMap()[_as<String>(data, 'status')] ??
@@ -150,9 +152,6 @@ final class BattleRow {
       },
       host: _as<String?>(data, 'host'),
       winner: _as<String?>(data, 'winner'),
-      result: result == null
-          ? null
-          : BattleResult.fromJson(_map<Object?>(jsonDecode(result), 'result')),
       statsDone: _as<bool>(data, 'stats_done'),
     );
   }
@@ -165,9 +164,6 @@ final class BattleRow {
 
   /// Its map.
   final String mapId;
-
-  /// The seed of its random.
-  final int seed;
 
   /// The settings this battle overrides, in the shape of `battle.yaml`
   /// (decisions 172, 238): `{'ap': {'recovery_delay_s': 1}}`. Empty for a
@@ -187,9 +183,6 @@ final class BattleRow {
   /// The team that won, once it ended.
   final String? winner;
 
-  /// What its sections kept, once it ended.
-  final BattleResult? result;
-
   /// Whether its statistics are final: computed after its end.
   final bool statsDone;
 
@@ -200,19 +193,16 @@ final class BattleRow {
     Map<String, List<String>>? teams,
     String? Function()? host,
     String? winner,
-    BattleResult? result,
     bool? statsDone,
   }) => BattleRow(
     id: id,
     warId: warId,
     mapId: mapId,
-    seed: seed,
     settings: settings,
     status: status ?? this.status,
     teams: teams ?? this.teams,
     host: host == null ? this.host : host(),
     winner: winner ?? this.winner,
-    result: result ?? this.result,
     statsDone: statsDone ?? this.statsDone,
   );
 
@@ -220,13 +210,11 @@ final class BattleRow {
   RowData toData() => {
     'war_id': warId,
     'map_id': mapId,
-    'seed': seed,
     'settings': settings.isEmpty ? null : jsonEncode(settings),
     'status': status.name,
     'teams': jsonEncode(teams),
     'host': host,
     'winner': winner,
-    'result': result == null ? null : jsonEncode(result!.toJson()),
     'stats_done': statsDone,
   };
 }
@@ -395,9 +383,13 @@ final class BattleResult {
 }
 
 /// {@template section_row}
-/// A section of a war: its player, its guild, what it keeps from battle
-/// to battle (SOC-18, UNIT-30), and the names its player gave it and its
-/// units (decisions 260, 261).
+/// A section of a war: its player, its guild (SOC-18), and the names its
+/// player gave it and its units, which every player sees (decisions 260,
+/// 261).
+///
+/// Every signed-in account reads these rows, so what the section keeps from
+/// battle to battle is not here but in a [KeptRow]: other sections' units
+/// are hidden (decision 232).
 /// {@endtemplate}
 final class SectionRow {
   /// {@macro section_row}
@@ -405,14 +397,14 @@ final class SectionRow {
     required this.id,
     required this.warId,
     required this.accountId,
-    required this.kept,
     this.guildId,
     this.name,
     this.unitNames = const {},
   });
 
   /// The section [data] holds, with its row ID [id]. A row written before
-  /// the names has neither column: no name given.
+  /// the names has neither column: no name given. A row written before
+  /// what it keeps moved out still holds a `kept`: it is not read.
   ///
   /// Throws a [FormatException] for data that is not a section's.
   factory fromData(String id, RowData data) {
@@ -422,7 +414,6 @@ final class SectionRow {
       warId: _as<String>(data, 'war_id'),
       accountId: _as<String>(data, 'account_id'),
       guildId: _as<String?>(data, 'guild_id'),
-      kept: KeptSection.fromJson(_map<Object?>(_json(data, 'kept'), 'kept')),
       name: _as<String?>(data, 'name'),
       unitNames: unitNames == null
           ? const {}
@@ -442,9 +433,6 @@ final class SectionRow {
   /// Its guild, if any.
   final String? guildId;
 
-  /// What it keeps.
-  final KeptSection kept;
-
   /// The name its player gave it; null for the drawn one.
   final String? name;
 
@@ -455,7 +443,6 @@ final class SectionRow {
   /// This section with the values given; [guildId] and [name] give the new
   /// value, null for none.
   SectionRow copyWith({
-    KeptSection? kept,
     String? Function()? guildId,
     String? Function()? name,
     Map<String, String>? unitNames,
@@ -463,7 +450,6 @@ final class SectionRow {
     id: id,
     warId: warId,
     accountId: accountId,
-    kept: kept ?? this.kept,
     guildId: guildId == null ? this.guildId : guildId(),
     name: name == null ? this.name : name(),
     unitNames: unitNames ?? this.unitNames,
@@ -474,10 +460,35 @@ final class SectionRow {
     'war_id': warId,
     'account_id': accountId,
     'guild_id': guildId,
-    'kept': jsonEncode(kept.toJson()),
     'name': name,
     'unit_names': unitNames.isEmpty ? null : jsonEncode(unitNames),
   };
+}
+
+/// {@template kept_row}
+/// What a section keeps from battle to battle (UNIT-30), by section ID:
+/// its money, section XP, spare weapons and units with their types, XP,
+/// trees and weapons. Other sections' units are hidden (decision 232), so
+/// its table grants no client any permission: only the hosts that set up
+/// the section's battles and the functions that make it, form the teams,
+/// carry it over and run its guild requests read or write it.
+/// {@endtemplate}
+final class KeptRow {
+  /// {@macro kept_row}
+  const new({required this.kept});
+
+  /// What the section [data] holds keeps.
+  ///
+  /// Throws a [FormatException] for data that is not a section's keep.
+  factory fromData(RowData data) => KeptRow(
+    kept: KeptSection.fromJson(_map<Object?>(_json(data, 'kept'), 'kept')),
+  );
+
+  /// What the section keeps.
+  final KeptSection kept;
+
+  /// The row's data.
+  RowData toData() => {'kept': jsonEncode(kept.toJson())};
 }
 
 /// {@template guild_row}
@@ -603,4 +614,55 @@ final class HostRow {
     'address': address,
     'seen_at': seenAt.toUtc().toIso8601String(),
   };
+}
+
+/// {@template seed_row}
+/// The seed of a battle's random, by battle ID: every random draw of the
+/// battle comes from it (stack decision 1), so with it and the order of the
+/// log a player could foresee the draws. Its table grants no client any
+/// permission: only the host that runs the battle and the functions that
+/// plan it and seat its newcomers (decision 211) read it.
+/// {@endtemplate}
+final class SeedRow {
+  /// {@macro seed_row}
+  const new({required this.seed});
+
+  /// The seed [data] holds.
+  ///
+  /// Throws a [FormatException] for data that is not a seed's.
+  factory fromData(RowData data) => SeedRow(seed: _as<int>(data, 'seed'));
+
+  /// The seed.
+  final int seed;
+
+  /// The row's data.
+  RowData toData() => {'seed': seed};
+}
+
+/// {@template result_row}
+/// The result of an ended battle, by battle ID: what each of its sections
+/// keeps, its units included, and the XP they earned (UNIT-30, SOC-47).
+/// Other sections' units are hidden (decision 232), during the next battle
+/// too, so its table grants no client any permission: only the host that
+/// ends the battle writes it, and only `end_battle` reads it. The host
+/// writes it before the battle's row, whose update starts `end_battle`.
+/// {@endtemplate}
+final class ResultRow {
+  /// {@macro result_row}
+  const new({required this.result});
+
+  /// The result [data] holds.
+  ///
+  /// Throws a [FormatException] for data that is not a battle's result.
+  factory fromData(RowData data) => ResultRow(
+    result: BattleResult.fromJson(
+      _map<Object?>(_json(data, 'result'), 'result'),
+    ),
+  );
+
+  /// The result.
+  final BattleResult result;
+
+  /// The row's data.
+  RowData toData() => {'result': jsonEncode(result.toJson())};
 }

@@ -98,6 +98,9 @@ final class DataReader {
     return value;
   }
 
+  /// The integer at [key], or null when it is absent or null.
+  int? optionalInteger(String key) => _isAbsent(key) ? null : integer(key);
+
   /// The number at [key]; an integer reads as a double.
   double number(String key) {
     final value = _required(key);
