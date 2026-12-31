@@ -35,6 +35,14 @@ docker logs battle_host-host-saint-lo-1 2>&1 | grep 'address='   # what it regis
 ```
 Then, in `factory1`, step 2 above only (`dart run tool/playtest.dart`): the host that serves `saint_lo_1km` claims the new battle at its next look (10 s), and blue's opening goes through it. Check `curl -i http://localhost:8081/v1/socket` answers `426` (it waits for a WebSocket) before blaming the app.
 
+## Another battle, or another map
+`backend/tool/new_battle.sh` starts a battle on the local Appwrite in about ten seconds, with your own accounts: a new war with the accounts you name, or the next battle of a war. It needs the signed-in Appwrite CLI and `jq`, and a running host that serves the map.
+```sh
+backend/tool/new_battle.sh --map voiteur --new-war <user id>,<user id> --fast
+backend/tool/new_battle.sh --map mesnil_au_grain --war <war id> --fast
+```
+It prints the war, the battle, its teams and the host. A battle that ended without being carried over is carried over first, so a war is never stuck behind it. While the war's battle still runs, the new one is planned behind it: a war ends with its battle when nothing else is planned (SOC-17). Unlike `tool/playtest.dart`, it closes nothing and changes no password.
+
 ## Logs
 The app logs on `package:logging` (`apps/battle_team/lib/logging/`), printed to the console in debug and profile, nothing in release. One line per event, `[bt] <LEVEL> <logger> <message>`; an error and its stack follow on lines with the same prefix. On a phone:
 ```sh
